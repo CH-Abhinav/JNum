@@ -15,10 +15,12 @@
  */
 package jnum.io.internal.safetensors;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
+import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
@@ -35,6 +37,8 @@ import jnum.internal.layout.ShapeUtil;
 public final class SafetensorsReader {
 
     private static final ValueLayout.OfLong LE_LONG = ValueLayout.JAVA_LONG_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
+    private static final int COPY_BUFFER_SIZE = 1024 * 1024;
+    private static final long MAX_HEADER_LENGTH = 100L * 1024 * 1024;
 
     private SafetensorsReader() {
         throw new AssertionError("SafetensorsReader cannot be instantiated.");
@@ -42,22 +46,7 @@ public final class SafetensorsReader {
 
     public static SafetensorsMetadata readMetadata(Path path) throws IOException {
         try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ)) {
-            try (Arena tempArena = Arena.ofConfined()) {
-                long fileSize = channel.size();
-                if (fileSize < 8) {
-                    throw new IllegalArgumentException("Invalid Safetensors file: size is less than 8 bytes.");
-                }
-                MemorySegment fileSegment = channel.map(FileChannel.MapMode.READ_ONLY, 0, fileSize, tempArena);
-                long headerLen = fileSegment.get(LE_LONG, 0);
-
-                if (headerLen <= 0 || (8L + headerLen) > fileSize) {
-                    throw new IllegalArgumentException("Corrupt Safetensors header length: " + headerLen);
-                }
-
-                byte[] jsonBytes = fileSegment.asSlice(8L, headerLen).toArray(ValueLayout.JAVA_BYTE);
-                String jsonStr = new String(jsonBytes, StandardCharsets.UTF_8);
-                return SafetensorsJsonParser.parse(jsonStr, headerLen);
-            }
+            return readMetadata(channel, channel.size());
         }
     }
 
@@ -67,25 +56,20 @@ public final class SafetensorsReader {
     public static Map<String, NDArray> read(Path path, Arena arena) throws IOException {
         try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ)) {
             long fileSize = channel.size();
-            try (Arena tempArena = Arena.ofConfined()) {
-                MemorySegment fileSegment = channel.map(FileChannel.MapMode.READ_ONLY, 0, fileSize, tempArena);
-                long headerLen = fileSegment.get(LE_LONG, 0);
-                byte[] jsonBytes = fileSegment.asSlice(8L, headerLen).toArray(ValueLayout.JAVA_BYTE);
-                SafetensorsMetadata metadata = SafetensorsJsonParser.parse(new String(jsonBytes, StandardCharsets.UTF_8), headerLen);
+            SafetensorsMetadata metadata = readMetadata(channel, fileSize);
+            long dataBufferOffset = 8L + metadata.headerLength();
+            Map<String, NDArray> result = new HashMap<>();
+            byte[] copyBuffer = new byte[COPY_BUFFER_SIZE];
 
-                long dataBufferOffset = 8L + headerLen;
-                Map<String, NDArray> result = new HashMap<>();
+            for (SafetensorsTensorDesc desc : metadata.tensors().values()) {
+                long tensorBytes = desc.byteSize();
+                MemorySegment dataSegment = arena.allocate(tensorBytes, 64);
+                copyFromFile(channel, tensorFileOffset(desc, dataBufferOffset), dataSegment, tensorBytes, copyBuffer);
 
-                for (SafetensorsTensorDesc desc : metadata.tensors().values()) {
-                    long tensorBytes = desc.byteSize();
-                    MemorySegment dataSegment = arena.allocate(tensorBytes, 64);
-                    MemorySegment.copy(fileSegment, dataBufferOffset + desc.startOffset(), dataSegment, 0, tensorBytes);
-
-                    long[] strides = ShapeUtil.calculateDefaultStrides(desc.shape());
-                    result.put(desc.name(), NDArray.ofRaw(dataSegment, desc.shape(), strides, desc.dtype()));
-                }
-                return result;
+                long[] strides = ShapeUtil.calculateDefaultStrides(desc.shape());
+                result.put(desc.name(), NDArray.ofRaw(dataSegment, desc.shape(), strides, desc.dtype()));
             }
+            return result;
         }
     }
 
@@ -95,17 +79,13 @@ public final class SafetensorsReader {
     public static Map<String, NDArray> readMmap(Path path, Arena arena) throws IOException {
         try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ)) {
             long fileSize = channel.size();
+            SafetensorsMetadata metadata = readMetadata(channel, fileSize);
             MemorySegment fileSegment = channel.map(FileChannel.MapMode.READ_ONLY, 0, fileSize, arena);
-
-            long headerLen = fileSegment.get(LE_LONG, 0);
-            byte[] jsonBytes = fileSegment.asSlice(8L, headerLen).toArray(ValueLayout.JAVA_BYTE);
-            SafetensorsMetadata metadata = SafetensorsJsonParser.parse(new String(jsonBytes, StandardCharsets.UTF_8), headerLen);
-
-            long dataBufferOffset = 8L + headerLen;
+            long dataBufferOffset = 8L + metadata.headerLength();
             Map<String, NDArray> result = new HashMap<>();
 
             for (SafetensorsTensorDesc desc : metadata.tensors().values()) {
-                MemorySegment tensorSlice = fileSegment.asSlice(dataBufferOffset + desc.startOffset(), desc.byteSize());
+                MemorySegment tensorSlice = fileSegment.asSlice(tensorFileOffset(desc, dataBufferOffset), desc.byteSize());
                 long[] strides = ShapeUtil.calculateDefaultStrides(desc.shape());
                 result.put(desc.name(), NDArray.ofRaw(tensorSlice, desc.shape(), strides, desc.dtype()));
             }
@@ -119,24 +99,80 @@ public final class SafetensorsReader {
     public static NDArray readSingle(Path path, String tensorName, Arena arena) throws IOException {
         try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ)) {
             long fileSize = channel.size();
-            try (Arena tempArena = Arena.ofConfined()) {
-                MemorySegment fileSegment = channel.map(FileChannel.MapMode.READ_ONLY, 0, fileSize, tempArena);
-                long headerLen = fileSegment.get(LE_LONG, 0);
-                byte[] jsonBytes = fileSegment.asSlice(8L, headerLen).toArray(ValueLayout.JAVA_BYTE);
-                SafetensorsMetadata metadata = SafetensorsJsonParser.parse(new String(jsonBytes, StandardCharsets.UTF_8), headerLen);
+            SafetensorsMetadata metadata = readMetadata(channel, fileSize);
+            SafetensorsTensorDesc desc = metadata.tensors().get(tensorName);
+            if (desc == null) {
+                throw new IllegalArgumentException("Tensor '" + tensorName + "' not found in " + path);
+            }
 
-                SafetensorsTensorDesc desc = metadata.tensors().get(tensorName);
-                if (desc == null) {
-                    throw new IllegalArgumentException("Tensor '" + tensorName + "' not found in " + path);
-                }
+            long tensorBytes = desc.byteSize();
+            MemorySegment dataSegment = arena.allocate(tensorBytes, 64);
+            long dataBufferOffset = 8L + metadata.headerLength();
+            byte[] copyBuffer = new byte[(int) Math.min(COPY_BUFFER_SIZE, tensorBytes)];
+            copyFromFile(channel, tensorFileOffset(desc, dataBufferOffset), dataSegment, tensorBytes, copyBuffer);
 
-                long dataBufferOffset = 8L + headerLen;
-                long tensorBytes = desc.byteSize();
-                MemorySegment dataSegment = arena.allocate(tensorBytes, 64);
-                MemorySegment.copy(fileSegment, dataBufferOffset + desc.startOffset(), dataSegment, 0, tensorBytes);
+            long[] strides = ShapeUtil.calculateDefaultStrides(desc.shape());
+            return NDArray.ofRaw(dataSegment, desc.shape(), strides, desc.dtype());
+        }
+    }
 
-                long[] strides = ShapeUtil.calculateDefaultStrides(desc.shape());
-                return NDArray.ofRaw(dataSegment, desc.shape(), strides, desc.dtype());
+    private static SafetensorsMetadata readMetadata(FileChannel channel, long fileSize) throws IOException {
+        if (fileSize < Long.BYTES) {
+            throw new IllegalArgumentException("Invalid Safetensors file: size is less than 8 bytes.");
+        }
+
+        ByteBuffer lengthBuffer = ByteBuffer.allocate(Long.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        readFully(channel, lengthBuffer, 0);
+        long headerLength = lengthBuffer.flip().getLong();
+        if (headerLength <= 0 || headerLength > fileSize - Long.BYTES || headerLength > MAX_HEADER_LENGTH) {
+            throw new IllegalArgumentException("Corrupt Safetensors header length: " + headerLength);
+        }
+
+        byte[] headerBytes = new byte[(int) headerLength];
+        readFully(channel, ByteBuffer.wrap(headerBytes), Long.BYTES);
+        SafetensorsMetadata metadata = SafetensorsJsonParser.parse(
+                new String(headerBytes, StandardCharsets.UTF_8), headerLength);
+        long dataBufferOffset = Long.BYTES + headerLength;
+        for (SafetensorsTensorDesc desc : metadata.tensors().values()) {
+            tensorFileOffset(desc, dataBufferOffset, fileSize);
+        }
+        return metadata;
+    }
+
+    private static long tensorFileOffset(SafetensorsTensorDesc desc, long dataBufferOffset) {
+        if (desc.startOffset() < 0 || desc.endOffset() < desc.startOffset()) {
+            throw new IllegalArgumentException("Invalid data offsets for tensor '" + desc.name() + "'.");
+        }
+        return Math.addExact(dataBufferOffset, desc.startOffset());
+    }
+
+    private static long tensorFileOffset(SafetensorsTensorDesc desc, long dataBufferOffset, long fileSize) {
+        long fileOffset = tensorFileOffset(desc, dataBufferOffset);
+        if (desc.endOffset() > fileSize - dataBufferOffset) {
+            throw new IllegalArgumentException("Tensor '" + desc.name() + "' extends beyond the Safetensors file.");
+        }
+        return fileOffset;
+    }
+
+    private static void copyFromFile(FileChannel channel, long fileOffset, MemorySegment target, long byteCount,
+            byte[] buffer) throws IOException {
+        ByteBuffer byteBuffer = ByteBuffer.wrap(buffer);
+        MemorySegment bufferSegment = MemorySegment.ofArray(buffer);
+        long copied = 0;
+        while (copied < byteCount) {
+            int chunkSize = (int) Math.min(buffer.length, byteCount - copied);
+            byteBuffer.clear().limit(chunkSize);
+            readFully(channel, byteBuffer, fileOffset + copied);
+            MemorySegment.copy(bufferSegment, 0, target, copied, chunkSize);
+            copied += chunkSize;
+        }
+    }
+
+    private static void readFully(FileChannel channel, ByteBuffer buffer, long fileOffset) throws IOException {
+        while (buffer.hasRemaining()) {
+            int bytesRead = channel.read(buffer, fileOffset + buffer.position());
+            if (bytesRead < 0) {
+                throw new EOFException("Unexpected end of Safetensors file.");
             }
         }
     }

@@ -21,6 +21,9 @@ import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -63,6 +66,18 @@ class SafetensorsReaderTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 SafetensorsReader.readMetadata(corrupt));
+    }
+
+    @Test
+    void testTensorPayloadBeyondEndOfFileThrows() throws IOException {
+        Path truncated = tempDir.resolve("truncated.safetensors");
+        byte[] header = "{\"t\":{\"dtype\":\"F32\",\"shape\":[1],\"data_offsets\":[0,4]}}"
+                .getBytes(StandardCharsets.UTF_8);
+        ByteBuffer file = ByteBuffer.allocate(Long.BYTES + header.length).order(ByteOrder.LITTLE_ENDIAN);
+        file.putLong(header.length).put(header);
+        Files.write(truncated, file.array());
+
+        assertThrows(IllegalArgumentException.class, () -> SafetensorsReader.readMetadata(truncated));
     }
 
     @Test
