@@ -15,6 +15,7 @@
  */
 package jnum.internal.kernel.linalg;
 
+import java.lang.foreign.ValueLayout;
 import static jnum.internal.Constants.AVAILABLE_CORES;
 import static jnum.internal.Constants.MATMUL_PARALLEL_FLOPS_THRESHOLD;
 import static jnum.internal.Constants.MR;
@@ -105,6 +106,31 @@ public final class MatMul {
             case 1 -> MatMulTier1DirectTiled.matmulInt(a, b, resArray, n, m, p);
             case 2 -> MatMulTier2BlisSingle.matmulInt(a, b, resArray, n, m, p);
             default -> MatMulTier3BlisParallel.matmulInt(a, b, resArray, n, m, p);
+        }
+        return resArray;
+    }
+
+    public static NDArray matmulLong(NDArray a, NDArray b, NDArray resArray) {
+        long[] aShape = a.internalShapeUnsafe();
+        long[] bShape = b.internalShapeUnsafe();
+        long[] aStrides = a.internalStridesUnsafe();
+        long[] bStrides = b.internalStridesUnsafe();
+        long[] resultStrides = resArray.internalStridesUnsafe();
+        long n = aShape[0];
+        long m = aShape[1];
+        long p = bShape[1];
+
+        for (long row = 0; row < n; row++) {
+            for (long column = 0; column < p; column++) {
+                long sum = 0;
+                for (long k = 0; k < m; k++) {
+                    long valueA = a.getData().getAtIndex(ValueLayout.JAVA_LONG, row * aStrides[0] + k * aStrides[1]);
+                    long valueB = b.getData().getAtIndex(ValueLayout.JAVA_LONG, k * bStrides[0] + column * bStrides[1]);
+                    sum += valueA * valueB;
+                }
+                long resultOffset = row * resultStrides[0] + column * resultStrides[1];
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, resultOffset, sum);
+            }
         }
         return resArray;
     }

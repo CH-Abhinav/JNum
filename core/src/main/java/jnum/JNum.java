@@ -207,6 +207,33 @@ public class JNum {
     }
 
     /**
+     * Creates a tensor initialized with elements copied from a {@code long[]} array,
+     * using {@link Arena#ofAuto()} and {@link DType#i64}.
+     *
+     * @param data 1D primitive array containing the source elements in row-major order
+     * @param shape dimensions of the resulting tensor
+     * @return an {@link NDArray} containing the copied data
+     * @throws IllegalArgumentException if the total capacity dictated by {@code shape} does not match {@code data.length}
+     */
+    public static NDArray from(long[] data, long... shape) {
+        return from(Arena.ofAuto(), data, shape);
+    }
+
+    /**
+     * Creates a tensor initialized with elements copied from a {@code long[]} array,
+     * allocated in the specified {@link Arena}.
+     *
+     * @param arena memory arena governing the lifecycle of the tensor
+     * @param data 1D primitive array containing the source elements in row-major order
+     * @param shape dimensions of the resulting tensor
+     * @return an {@link NDArray} containing the copied data
+     * @throws IllegalArgumentException if the total capacity dictated by {@code shape} does not match {@code data.length}
+     */
+    public static NDArray from(Arena arena, long[] data, long... shape) {
+        return Allocator.from(arena, data, shape);
+    }
+
+    /**
      * Creates a tensor initialized with elements copied from a {@code double[]} array,
      * using {@link Arena#ofAuto()} and {@link DType#f64}.
      *
@@ -465,6 +492,23 @@ public class JNum {
      */
     public static NDArray arange(double start, double stop, double step, DType dType, Arena arena) {
         return Allocator.arange(arena, dType, start, stop, step);
+    }
+
+    /**
+     * Creates a 1D {@link DType#i64} sequence from {@code start} (inclusive) to {@code stop} (exclusive).
+     */
+    public static NDArray arange(long start, long stop, long step, DType dType) {
+        return arange(start, stop, step, dType, Arena.ofAuto());
+    }
+
+    /**
+     * Creates a 1D {@link DType#i64} sequence without converting bounds through floating point.
+     */
+    public static NDArray arange(long start, long stop, long step, DType dType, Arena arena) {
+        if (dType != DType.i64) {
+            throw new IllegalArgumentException("Long arange requires dtype i64.");
+        }
+        return Allocator.arange(arena, start, stop, step);
     }
 
     /**

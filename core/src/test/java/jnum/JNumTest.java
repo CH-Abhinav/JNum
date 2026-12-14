@@ -56,6 +56,9 @@ class JNumTest {
         NDArray zI32 = JNum.zeros(DType.i32, 2, 2);
         assertEquals(0, zI32.getInt(1, 1));
 
+        NDArray zI64 = JNum.zeros(DType.i64, 2);
+        assertEquals(0L, zI64.getLong(1));
+
         NDArray zBool = JNum.zeros(DType.bool, 3);
         assertFalse(zBool.getBoolean(0));
     }
@@ -71,6 +74,9 @@ class JNumTest {
 
         NDArray oI32 = JNum.ones(DType.i32, 2);
         assertEquals(1, oI32.getInt(0));
+
+        NDArray oI64 = JNum.ones(DType.i64, 2);
+        assertEquals(1L, oI64.getLong(0));
 
         NDArray oBool = JNum.ones(DType.bool, 2);
         assertTrue(oBool.getBoolean(0));
@@ -91,6 +97,12 @@ class JNumTest {
 
         NDArray i = JNum.from(new int[]{10, 20}, 2);
         assertEquals(10, i.getInt(0));
+
+        long largeValue = 9_007_199_254_740_993L;
+        NDArray l = JNum.from(new long[]{largeValue, Long.MIN_VALUE}, 2);
+        assertEquals(DType.i64, l.getDType());
+        assertEquals(largeValue, l.getLong(0));
+        assertEquals(Long.MIN_VALUE, l.getLong(1));
 
         NDArray b = JNum.from(new boolean[]{true, false}, 2);
         assertTrue(b.getBoolean(0));

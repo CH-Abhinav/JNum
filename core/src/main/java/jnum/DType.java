@@ -28,6 +28,8 @@ import java.lang.foreign.ValueLayout;
 public enum DType{
     /** 32-bit signed two's complement integer (4 bytes, {@link ValueLayout#JAVA_INT}).*/
     i32(ValueLayout.JAVA_INT),
+    /** 64-bit signed two's complement integer (8 bytes, {@link ValueLayout#JAVA_LONG}). */
+    i64(ValueLayout.JAVA_LONG),
     /** 32-bit IEEE 754 single-precision floating point (4 bytes, {@link ValueLayout#JAVA_FLOAT}). */
     f32(ValueLayout.JAVA_FLOAT),
     /** 64-bit IEEE 754 double-precision floating point (8 bytes, {@link ValueLayout#JAVA_DOUBLE}). */

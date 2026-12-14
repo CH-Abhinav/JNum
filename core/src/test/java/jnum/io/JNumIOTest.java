@@ -77,6 +77,21 @@ class JNumIOTest {
     }
 
     @Test
+    void testNpyRoundTripI64PreservesLargeValues() throws IOException {
+        Path file = tempDir.resolve("arr_i64.npy");
+        long large = 9_007_199_254_740_993L;
+        NDArray original = JNum.from(new long[]{large, Long.MIN_VALUE, Long.MAX_VALUE}, 3);
+
+        JNumIO.writeNpy(original, file);
+        NDArray loaded = JNumIO.readNpy(file);
+
+        assertEquals(DType.i64, loaded.getDType());
+        assertEquals(large, loaded.getLong(0));
+        assertEquals(Long.MIN_VALUE, loaded.getLong(1));
+        assertEquals(Long.MAX_VALUE, loaded.getLong(2));
+    }
+
+    @Test
     void testNpyMmapRead() throws IOException {
         Path file = tempDir.resolve("arr_mmap.npy");
         NDArray original = JNum.from(new int[]{7, 8, 9}, 3);
@@ -192,6 +207,21 @@ class JNumIOTest {
     }
 
     @Test
+    void testSafetensorsRoundTripI64PreservesLargeValues() throws IOException {
+        Path file = tempDir.resolve("model_i64.safetensors");
+        long large = 9_007_199_254_740_993L;
+        NDArray original = JNum.from(new long[]{large, Long.MIN_VALUE}, 2);
+
+        JNumIO.writeSafetensors(Map.of("weights", original), file);
+        SafetensorsInfo info = JNumIO.inspectSafetensors(file);
+        NDArray loaded = JNumIO.readSafetensor(file, "weights");
+
+        assertEquals(DType.i64, info.tensors().get("weights").dtype());
+        assertEquals(large, loaded.getLong(0));
+        assertEquals(Long.MIN_VALUE, loaded.getLong(1));
+    }
+
+    @Test
     void testSafetensorsMmapAndScoped() throws IOException {
         Path file = tempDir.resolve("model_mmap.safetensors");
         NDArray w = JNum.from(new float[]{10f, 20f}, 2);
@@ -263,6 +293,21 @@ class JNumIOTest {
         assertEquals(DType.f32, loaded.getDType());
         assertEquals(1.5f, loaded.getFloat(0, 0), 1e-6f);
         assertEquals(2.5f, loaded.getFloat(0, 1), 1e-6f);
+    }
+
+    @Test
+    void testCsvRoundTripI64PreservesLargeValues() throws IOException {
+        Path file = tempDir.resolve("data_i64.csv");
+        long large = 9_007_199_254_740_993L;
+        NDArray original = JNum.from(new long[]{large, Long.MIN_VALUE}, 1, 2);
+        CsvOptions options = CsvOptions.builder().dtype(DType.i64).build();
+
+        JNumIO.writeCsv(original, options, file);
+        NDArray loaded = JNumIO.readCsv(file, options);
+
+        assertEquals(DType.i64, loaded.getDType());
+        assertEquals(large, loaded.getLong(0, 0));
+        assertEquals(Long.MIN_VALUE, loaded.getLong(0, 1));
     }
 
     @Test

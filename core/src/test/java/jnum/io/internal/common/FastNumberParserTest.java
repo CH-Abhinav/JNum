@@ -39,6 +39,11 @@ class FastNumberParserTest {
         return FastNumberParser.parseDouble(seg, 0, seg.byteSize(), naString, naVal);
     }
 
+    private long parseLong(String s) {
+        MemorySegment seg = toSegment(s);
+        return FastNumberParser.parseLong(seg, 0, seg.byteSize(), "NA", 123L);
+    }
+
     @Test
     void testPrivateConstructor() throws Exception {
         Constructor<FastNumberParser> constructor = FastNumberParser.class.getDeclaredConstructor();
@@ -103,5 +108,13 @@ class FastNumberParserTest {
     void testMalformedFallback() {
         assertTrue(Double.isNaN(parse("not_a_number")));
         assertEquals(-1.0, parseWithNa("xyz", "NA", -1.0), 1e-9);
+    }
+
+    @Test
+    void testLongBoundariesAndOverflow() {
+        assertEquals(Long.MAX_VALUE, parseLong(Long.toString(Long.MAX_VALUE)));
+        assertEquals(Long.MIN_VALUE, parseLong(Long.toString(Long.MIN_VALUE)));
+        assertEquals(9_007_199_254_740_993L, parseLong(" 9007199254740993 "));
+        assertEquals(123L, parseLong("9223372036854775808"));
     }
 }

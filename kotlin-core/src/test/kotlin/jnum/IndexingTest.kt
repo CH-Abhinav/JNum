@@ -76,6 +76,11 @@ class IndexingTest {
         assertEquals(10.0, a1Int[0], 1e-9)
         assertEquals(20.0, a1Int[1], 1e-9)
 
+        // 1D Long
+        val a1Long = JNum.zeros(DType.i64, 1)
+        a1Long[0] = 9_007_199_254_740_993L
+        assertEquals(9_007_199_254_740_993L, a1Long.getLong(0))
+
         // 2D setters
         val a2 = JNum.zeros(DType.f64, 2, 2)
         a2[0, 0] = 10.0

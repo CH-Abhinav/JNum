@@ -73,6 +73,11 @@ public final class Trace {
                     sum += seg.getAtIndex(ValueLayout.JAVA_INT, baseOffset + i * step);
                 }
             }
+            case i64 -> {
+                for (long i = 0; i < diagLen; i++) {
+                    sum += seg.getAtIndex(ValueLayout.JAVA_LONG, baseOffset + i * step);
+                }
+            }
             case bool -> {
                 // In boolean matrices, trace is the count of true values along the diagonal
                 long count = 0;

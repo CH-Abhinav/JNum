@@ -28,11 +28,14 @@ public final class TypeUtil {
 
     /**
      * Resolves the common promoted data type between two operand types.
-     * Follows the promotion order: bool &lt; i32 &lt; f32 &lt; f64.
+     * Follows the promotion order: bool &lt; i32 &lt; i64 &lt; f32 &lt; f64.
      */
     public static DType promoteTypes(DType a, DType b) {
         if (a == DType.f64 || b == DType.f64) return DType.f64;
-        if (a == DType.f32 || b == DType.f32) return DType.f32;
+        if (a == DType.f32 || b == DType.f32) {
+            return a == DType.i64 || b == DType.i64 ? DType.f64 : DType.f32;
+        }
+        if (a == DType.i64 || b == DType.i64) return DType.i64;
         if (a == DType.i32 || b == DType.i32) return DType.i32;
         return DType.bool;
     }
@@ -40,6 +43,11 @@ public final class TypeUtil {
     /** Maps an integer primitive scalar to {@link DType#i32}. */
     public static DType scalarType(int value) {
         return DType.i32;
+    }
+
+    /** Maps a long primitive scalar to {@link DType#i64}. */
+    public static DType scalarType(long value) {
+        return DType.i64;
     }
 
     /** Maps a float primitive scalar to {@link DType#f32}. */

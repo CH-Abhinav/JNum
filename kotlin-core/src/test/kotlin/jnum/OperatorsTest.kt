@@ -121,6 +121,16 @@ class OperatorsTest {
     }
 
     @Test
+    fun testLongScalarOperatorsPreserveI64Values() {
+        val large = 9_007_199_254_740_993L
+        val a = JNum.from(longArrayOf(large), 1)
+
+        assertEquals(large + 1, (a + 1L).getLong(0))
+        assertEquals(large - 1, (a - 1L).getLong(0))
+        assertEquals(large * 2, (a * 2L).getLong(0))
+    }
+
+    @Test
     fun testLeftHandScalarOperators() {
         val a = JNum.from(doubleArrayOf(2.0, 5.0), 2)
 
