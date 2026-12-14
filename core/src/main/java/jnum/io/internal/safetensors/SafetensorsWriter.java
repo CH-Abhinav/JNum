@@ -86,6 +86,7 @@ public final class SafetensorsWriter {
                 case f32 -> "F32";
                 case f64 -> "F64";
                 case i32 -> "I32";
+                case i64 -> "I64";
                 case bool -> "BOOL";
             };
 

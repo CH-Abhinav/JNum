@@ -61,6 +61,7 @@ public final class GetOps {
         return switch(a.getDType()){
             case f32 -> a.getData().getAtIndex(ValueLayout.JAVA_FLOAT, physicalOffset);
             case i32 -> a.getData().getAtIndex(ValueLayout.JAVA_INT, physicalOffset);
+            case i64 -> a.getData().getAtIndex(ValueLayout.JAVA_LONG, physicalOffset);
             case f64 -> a.getData().getAtIndex(ValueLayout.JAVA_DOUBLE, physicalOffset);
             case bool -> a.getData().getAtIndex(ValueLayout.JAVA_BYTE, physicalOffset) != 0 ? 1.0 : 0.0;
             default -> throw new UnsupportedOperationException("This dtype "+a.getDType()+" doesn't support this method");
@@ -77,6 +78,12 @@ public final class GetOps {
         validateFlatIndex(a, index);
         long physicalOffset = a.isContiguous() ? index : getPhysicalOffset(index, a.internalShapeUnsafe(), a.internalStridesUnsafe());
         return a.getData().getAtIndex(ValueLayout.JAVA_INT, physicalOffset);
+    }
+
+    public static long getFlatLong(NDArray a, long index) {
+        validateFlatIndex(a, index);
+        long physicalOffset = a.isContiguous() ? index : getPhysicalOffset(index, a.internalShapeUnsafe(), a.internalStridesUnsafe());
+        return a.getData().getAtIndex(ValueLayout.JAVA_LONG, physicalOffset);
     }
 
     public static double getFlatDouble(NDArray a, long index){
@@ -105,6 +112,7 @@ public final class GetOps {
         return switch(a.getDType()){
             case f32 -> a.getData().getAtIndex(ValueLayout.JAVA_FLOAT, flatIndex);
             case i32 -> a.getData().getAtIndex(ValueLayout.JAVA_INT, flatIndex);
+            case i64 -> a.getData().getAtIndex(ValueLayout.JAVA_LONG, flatIndex);
             case f64 -> a.getData().getAtIndex(ValueLayout.JAVA_DOUBLE, flatIndex);
             case bool -> a.getData().getAtIndex(ValueLayout.JAVA_BYTE, flatIndex) != 0 ? 1.0 : 0.0;
             default -> throw new UnsupportedOperationException("This dtype "+a.getDType()+" doesn't support this method");
@@ -197,6 +205,39 @@ public final class GetOps {
         return a.getData().get(ValueLayout.JAVA_INT, (x * a.internalStridesUnsafe()[0] + y * a.internalStridesUnsafe()[1] + z * a.internalStridesUnsafe()[2]) * Integer.BYTES);
     }
 
+    // --- LONG ---
+    public static long getLong(NDArray a, long x) {
+        long dim0 = a.internalShapeUnsafe()[0];
+        if (x < 0) x += dim0;
+        if (x < 0 || x >= dim0) throw new IndexOutOfBoundsException("Index out of bounds");
+        return a.getData().get(ValueLayout.JAVA_LONG, (x * a.internalStridesUnsafe()[0]) * Long.BYTES);
+    }
+    public static long getLong(NDArray a, long x, long y) {
+        long dim0 = a.internalShapeUnsafe()[0], dim1 = a.internalShapeUnsafe()[1];
+        if (x < 0) x += dim0; if (y < 0) y += dim1;
+        if (x < 0 || x >= dim0 || y < 0 || y >= dim1) throw new IndexOutOfBoundsException("Index out of bounds");
+        return a.getData().get(ValueLayout.JAVA_LONG, (x * a.internalStridesUnsafe()[0] + y * a.internalStridesUnsafe()[1]) * Long.BYTES);
+    }
+    public static long getLong(NDArray a, long x, long y, long z) {
+        long dim0 = a.internalShapeUnsafe()[0], dim1 = a.internalShapeUnsafe()[1], dim2 = a.internalShapeUnsafe()[2];
+        if (x < 0) x += dim0; if (y < 0) y += dim1; if (z < 0) z += dim2;
+        if (x < 0 || x >= dim0 || y < 0 || y >= dim1 || z < 0 || z >= dim2) throw new IndexOutOfBoundsException("Index out of bounds");
+        return a.getData().get(ValueLayout.JAVA_LONG, (x * a.internalStridesUnsafe()[0] + y * a.internalStridesUnsafe()[1] + z * a.internalStridesUnsafe()[2]) * Long.BYTES);
+    }
+    public static long getLong(NDArray a, long... indices) {
+        if (indices.length != a.internalShapeUnsafe().length) {
+            throw new IllegalArgumentException("illegal indices :" + indices.length + " does not match with shape " + a.internalShapeUnsafe().length);
+        }
+        long flatIndex = 0;
+        for (int i = 0; i < indices.length; i++) {
+            if (indices[i] < 0 || indices[i] >= a.internalShapeUnsafe()[i]) {
+                throw new IndexOutOfBoundsException("Index " + indices[i] + " is out of bounds for dimension " + i + " with size " + a.internalShapeUnsafe()[i]);
+            }
+            flatIndex += indices[i] * a.internalStridesUnsafe()[i];
+        }
+        return a.getData().getAtIndex(ValueLayout.JAVA_LONG, flatIndex);
+    }
+
     // --- BOOLEAN ---
     public static boolean getBoolean(NDArray a, long x) {
         long dim0 = a.internalShapeUnsafe()[0];
@@ -237,6 +278,16 @@ public final class GetOps {
                 while (iter.hasNext) {
                     long byteOffset = ShapeUtil.getByteOffset(iter.coords, a.internalStridesUnsafe(), a.getDType());
                     if (c == a.getData().get(ValueLayout.JAVA_INT, byteOffset)) {
+                        return iter.coords.clone();
+                    }
+                    iter.next();
+                }
+            }
+            case i64 -> {
+                long c = (long) b;
+                while (iter.hasNext) {
+                    long byteOffset = ShapeUtil.getByteOffset(iter.coords, a.internalStridesUnsafe(), a.getDType());
+                    if (c == a.getData().get(ValueLayout.JAVA_LONG, byteOffset)) {
                         return iter.coords.clone();
                     }
                     iter.next();

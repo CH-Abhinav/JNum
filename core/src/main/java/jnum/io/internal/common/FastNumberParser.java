@@ -138,12 +138,51 @@ public final class FastNumberParser {
         }
     }
 
+    public static long parseLong(MemorySegment segment, long start, long end, String naString, long naValue) {
+        while (start < end && isWhitespace(segment.get(ValueLayout.JAVA_BYTE, start))) start++;
+        while (end > start && isWhitespace(segment.get(ValueLayout.JAVA_BYTE, end - 1))) end--;
+        if (start == end || (naString != null && matchesString(segment, start, end, naString))) return naValue;
+
+        boolean negative = false;
+        byte first = segment.get(ValueLayout.JAVA_BYTE, start);
+        if (first == '-') {
+            negative = true;
+            start++;
+        } else if (first == '+') {
+            start++;
+        }
+        if (start == end) return fallbackParseLong(segment, start, end, naValue);
+
+        long limit = negative ? Long.MIN_VALUE : -Long.MAX_VALUE;
+        long multMin = limit / 10;
+        long result = 0;
+        for (long i = start; i < end; i++) {
+            byte digit = segment.get(ValueLayout.JAVA_BYTE, i);
+            if (digit < '0' || digit > '9') return fallbackParseLong(segment, start, end, naValue);
+            int value = digit - '0';
+            if (result < multMin) return fallbackParseLong(segment, start, end, naValue);
+            result *= 10;
+            if (result < limit + value) return fallbackParseLong(segment, start, end, naValue);
+            result -= value;
+        }
+        return negative ? result : -result;
+    }
+
     private static double fallbackParse(MemorySegment segment, long start, long end, double naValue) {
         try {
             byte[] bytes = segment.asSlice(start, end - start).toArray(ValueLayout.JAVA_BYTE);
             String str = new String(bytes, StandardCharsets.US_ASCII).trim();
             if (str.isEmpty()) return naValue;
             return Double.parseDouble(str);
+        } catch (Exception ignored) {
+            return naValue;
+        }
+    }
+
+    private static long fallbackParseLong(MemorySegment segment, long start, long end, long naValue) {
+        try {
+            byte[] bytes = segment.asSlice(start, end - start).toArray(ValueLayout.JAVA_BYTE);
+            return Long.parseLong(new String(bytes, StandardCharsets.US_ASCII).trim());
         } catch (Exception ignored) {
             return naValue;
         }

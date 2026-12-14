@@ -148,9 +148,14 @@ public final class CsvReader {
 
                         if (isDelim || isEnd) {
                             if (currentCol < numCols) {
-                                double val = FastNumberParser.parseDouble(fileSegment, tokStart, i, options.naString(), Double.NaN);
                                 long flatIndex = (long) currentRow * numCols + currentCol;
-                                setElement(dataSegment, flatIndex, val, dtype);
+                                if (dtype == DType.i64) {
+                                    long val = FastNumberParser.parseLong(fileSegment, tokStart, i, options.naString(), 0L);
+                                    dataSegment.setAtIndex(ValueLayout.JAVA_LONG, flatIndex, val);
+                                } else {
+                                    double val = FastNumberParser.parseDouble(fileSegment, tokStart, i, options.naString(), Double.NaN);
+                                    setElement(dataSegment, flatIndex, val, dtype);
+                                }
                                 currentCol++;
                             }
                             tokStart = i + 1;
@@ -177,6 +182,7 @@ public final class CsvReader {
             case f64 -> seg.setAtIndex(ValueLayout.JAVA_DOUBLE, index, val);
             case f32 -> seg.setAtIndex(ValueLayout.JAVA_FLOAT, index, (float) val);
             case i32 -> seg.setAtIndex(ValueLayout.JAVA_INT, index, (int) val);
+            case i64 -> seg.setAtIndex(ValueLayout.JAVA_LONG, index, (long) val);
             case bool -> seg.setAtIndex(ValueLayout.JAVA_BYTE, index, (byte) (val != 0.0 && !Double.isNaN(val) ? 1 : 0));
         }
     }

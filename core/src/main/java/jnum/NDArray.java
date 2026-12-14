@@ -412,6 +412,18 @@ public class NDArray {
     public int getInt(long x, long y, long z) { return GetOps.getInt(this, x, y, z); }
 
     /**
+     * Retrieves the long element at the given coordinates.
+     *
+     * @param indices multidimensional coordinate array
+     * @return the long value at the coordinates
+     */
+    public long getLong(long... indices) { return GetOps.getLong(this, indices); }
+
+    public long getLong(long x) { return GetOps.getLong(this, x); }
+    public long getLong(long x, long y) { return GetOps.getLong(this, x, y); }
+    public long getLong(long x, long y, long z) { return GetOps.getLong(this, x, y, z); }
+
+    /**
      * Sets the int element at coordinate {@code [x]} in a 1D tensor without heap allocation.
      *
      * @param val int value to write
@@ -449,6 +461,17 @@ public class NDArray {
      * @throws IndexOutOfBoundsException if coordinates are out of bounds
      */
     public void setInt(int val, long... indices) { SetOps.setInt(this, val, indices); }
+
+    /**
+     * Sets the long element at the given N-dimensional coordinates.
+     *
+     * @param val long value to write
+     * @param indices multidimensional coordinate array
+     */
+    public void setLong(long val, long... indices) { SetOps.setLong(this, val, indices); }
+    public void setLong(long val, long x) { SetOps.setLong(this, val, x); }
+    public void setLong(long val, long x, long y) { SetOps.setLong(this, val, x, y); }
+    public void setLong(long val, long x, long y, long z) { SetOps.setLong(this, val, x, y, z); }
 
     // --- BOOLEAN ACCESSORS (Zero-allocation overloads for 1D, 2D, 3D, and N-D) ---
 
@@ -549,6 +572,8 @@ public class NDArray {
      * @throws IndexOutOfBoundsException if {@code index} is out of bounds
      */
     public int getFlatInt(long index) { return GetOps.getFlatInt(this, index); }
+
+    public long getFlatLong(long index) { return GetOps.getFlatLong(this, index); }
 
     /**
      * Retrieves the double element at the flat row-major index.
@@ -825,6 +850,8 @@ public class NDArray {
      */
     public NDArray add(int b) { return ArithmeticOps.add(this, b); }
 
+    public NDArray add(long b) { return ArithmeticOps.add(this, b); }
+
     /**
      * Adds a scalar double to every element of this tensor, returning a new tensor.
      *
@@ -850,6 +877,8 @@ public class NDArray {
      * @return {@code resArray} populated with the sum
      */
     public NDArray add(int b, NDArray resArray) { return ArithmeticOps.add(this, b, resArray); }
+
+    public NDArray add(long b, NDArray resArray) { return ArithmeticOps.add(this, b, resArray); }
 
     /**
      * Adds a scalar double to every element of this tensor, storing results in {@code resArray}.
@@ -902,6 +931,8 @@ public class NDArray {
      */
     public NDArray sub(int b) { return ArithmeticOps.sub(this, b); }
 
+    public NDArray sub(long b) { return ArithmeticOps.sub(this, b); }
+
     /**
      * Subtracts a scalar double from every element of this tensor, returning a new tensor.
      *
@@ -927,6 +958,8 @@ public class NDArray {
      * @return {@code resArray} populated with the difference
      */
     public NDArray sub(int b, NDArray resArray) { return ArithmeticOps.sub(this, b, resArray); }
+
+    public NDArray sub(long b, NDArray resArray) { return ArithmeticOps.sub(this, b, resArray); }
 
     /**
      * Subtracts a scalar double from every element of this tensor, storing results in {@code resArray}.
@@ -979,6 +1012,8 @@ public class NDArray {
      */
     public NDArray mul(int b) { return ArithmeticOps.mul(this, b); }
 
+    public NDArray mul(long b) { return ArithmeticOps.mul(this, b); }
+
     /**
      * Multiplies every element of this tensor by a scalar double, returning a new tensor.
      *
@@ -1004,6 +1039,8 @@ public class NDArray {
      * @return {@code resArray} populated with the product
      */
     public NDArray mul(int b, NDArray resArray) { return ArithmeticOps.mul(this, b, resArray); }
+
+    public NDArray mul(long b, NDArray resArray) { return ArithmeticOps.mul(this, b, resArray); }
 
     /**
      * Multiplies every element of this tensor by a scalar double, storing results in {@code resArray}.
@@ -1056,6 +1093,8 @@ public class NDArray {
      */
     public NDArray div(int b) { return ArithmeticOps.div(this, b); }
 
+    public NDArray div(long b) { return ArithmeticOps.div(this, b); }
+
     /**
      * Divides every element of this tensor by a scalar double, returning a new tensor.
      *
@@ -1081,6 +1120,8 @@ public class NDArray {
      * @return {@code resArray} populated with the quotient
      */
     public NDArray div(int b, NDArray resArray) { return ArithmeticOps.div(this, b, resArray); }
+
+    public NDArray div(long b, NDArray resArray) { return ArithmeticOps.div(this, b, resArray); }
 
     /**
      * Divides every element of this tensor by a scalar double, storing results in {@code resArray}.
@@ -1118,6 +1159,8 @@ public class NDArray {
      */
     public NDArray addi(int b) { return this.add(b, this); }
 
+    public NDArray addi(long b) { return this.add(b, this); }
+
     /**
      * In-place scalar addition ({@code this += b}), modifying this tensor directly without heap allocation.
      *
@@ -1150,6 +1193,8 @@ public class NDArray {
      * @return {@code this} tensor instance after mutation
      */
     public NDArray subi(int b) { return this.sub(b, this); }
+
+    public NDArray subi(long b) { return this.sub(b, this); }
 
     /**
      * In-place scalar subtraction ({@code this -= b}), modifying this tensor directly without heap allocation.
@@ -1184,6 +1229,8 @@ public class NDArray {
      */
     public NDArray muli(int b) { return this.mul(b, this); }
 
+    public NDArray muli(long b) { return this.mul(b, this); }
+
     /**
      * In-place scalar multiplication ({@code this *= b}), modifying this tensor directly without heap allocation.
      *
@@ -1216,6 +1263,8 @@ public class NDArray {
      * @return {@code this} tensor instance after mutation
      */
     public NDArray divi(int b) { return this.div(b, this); }
+
+    public NDArray divi(long b) { return this.div(b, this); }
 
     /**
      * In-place scalar division ({@code this /= b}), modifying this tensor directly without heap allocation.
@@ -1349,6 +1398,8 @@ public class NDArray {
      */
     public NDArray maximum(int b) { return CompareOps.maximum(this, b); }
 
+    public NDArray maximum(long b) { return CompareOps.maximum(this, b); }
+
     /**
      * Computes the element-wise maximum between this tensor and a double scalar.
      *
@@ -1381,6 +1432,8 @@ public class NDArray {
      */
     public NDArray minimum(int b) { return CompareOps.minimum(this, b); }
 
+    public NDArray minimum(long b) { return CompareOps.minimum(this, b); }
+
     /**
      * Computes the element-wise minimum between this tensor and a double scalar.
      *
@@ -1400,6 +1453,8 @@ public class NDArray {
      */
     public double max() { return ReduceOps.max(this); }
 
+    public long maxLong() { return ReduceOps.maxLong(this); }
+
     /**
      * Finds the global minimum value across all elements in this tensor, promoted to {@code double}.
      *
@@ -1409,6 +1464,8 @@ public class NDArray {
      */
     public double min() { return ReduceOps.min(this); }
 
+    public long minLong() { return ReduceOps.minLong(this); }
+
     /**
      * Computes the global sum across all elements in this tensor, promoted to {@code double}.
      *
@@ -1417,6 +1474,8 @@ public class NDArray {
      * @return global sum scalar value
      */
     public double sum() { return ReduceOps.sum(this); }
+
+    public long sumLong() { return ReduceOps.sumLong(this); }
 
     /**
      * Computes the 1D vector dot product (inner product) between this tensor and tensor {@code b}.
@@ -2012,6 +2071,7 @@ public class NDArray {
                 long byteOffset = ShapeUtil.getByteOffset(iter.coords, this.internalStridesUnsafe(), this.getDType());
                 switch (this.getDType()) {
                     case i32 -> sb.append(getData().get(ValueLayout.JAVA_INT, byteOffset));
+                    case i64 -> sb.append(getData().get(ValueLayout.JAVA_LONG, byteOffset));
                     case f32 -> sb.append(getData().get(ValueLayout.JAVA_FLOAT, byteOffset));
                     case f64 -> sb.append(getData().get(ValueLayout.JAVA_DOUBLE, byteOffset));
                     case bool -> sb.append(getData().get(ValueLayout.JAVA_BYTE, byteOffset) != 0 ? "true" : "false");
@@ -2059,6 +2119,7 @@ public class NDArray {
                 case f32 -> this.getData().getAtIndex(ValueLayout.JAVA_FLOAT, offsetThis) == other.getData().getAtIndex(ValueLayout.JAVA_FLOAT, offsetOther);
                 case f64 -> this.getData().getAtIndex(ValueLayout.JAVA_DOUBLE, offsetThis) == other.getData().getAtIndex(ValueLayout.JAVA_DOUBLE, offsetOther);
                 case i32 -> this.getData().getAtIndex(ValueLayout.JAVA_INT, offsetThis) == other.getData().getAtIndex(ValueLayout.JAVA_INT, offsetOther);
+                case i64 -> this.getData().getAtIndex(ValueLayout.JAVA_LONG, offsetThis) == other.getData().getAtIndex(ValueLayout.JAVA_LONG, offsetOther);
                 case bool -> this.getData().getAtIndex(ValueLayout.JAVA_BYTE, offsetThis) == other.getData().getAtIndex(ValueLayout.JAVA_BYTE, offsetOther);
                 default -> throw new UnsupportedOperationException("This dtype " + this.getDType() + " doesn't support this method");
             };
@@ -2084,6 +2145,7 @@ public class NDArray {
                 case f32 -> Float.hashCode(getData().getAtIndex(ValueLayout.JAVA_FLOAT, physicalOffset));
                 case f64 -> Double.hashCode(getData().getAtIndex(ValueLayout.JAVA_DOUBLE, physicalOffset));
                 case i32 -> Integer.hashCode(getData().getAtIndex(ValueLayout.JAVA_INT, physicalOffset));
+                case i64 -> Long.hashCode(getData().getAtIndex(ValueLayout.JAVA_LONG, physicalOffset));
                 case bool -> Byte.hashCode(getData().getAtIndex(ValueLayout.JAVA_BYTE, physicalOffset));
                 default -> throw new UnsupportedOperationException("This dtype " + getDType() + " doesn't support this method");
             };

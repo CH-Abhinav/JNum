@@ -36,6 +36,12 @@ public final class ByteSwapUtil {
                     segment.setAtIndex(ValueLayout.JAVA_INT, i, Integer.reverseBytes(val));
                 }
             }
+            case i64 -> {
+                for (long i = 0; i < elementCount; i++) {
+                    long val = segment.getAtIndex(ValueLayout.JAVA_LONG, i);
+                    segment.setAtIndex(ValueLayout.JAVA_LONG, i, Long.reverseBytes(val));
+                }
+            }
             case f32 -> {
                 // An IEEE 754 32-bit float consists of 4 bytes (same size as JAVA_INT).
                 // Reversing the raw 32-bit integer word via Integer.reverseBytes() swaps the 4 bytes

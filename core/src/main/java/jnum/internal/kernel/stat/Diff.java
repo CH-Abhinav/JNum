@@ -24,6 +24,7 @@ import java.lang.foreign.ValueLayout;
 import jdk.incubator.vector.DoubleVector;
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.IntVector;
+import jnum.DType;
 import jnum.JNum;
 import jnum.NDArray;
 
@@ -74,6 +75,10 @@ public final class Diff {
         long[] inShape = a.internalShapeUnsafe();
         long[] outShape = inShape.clone();
         outShape[axis] = inShape[axis] - 1;
+
+        if (a.getDType() == DType.i64) {
+            return LongStat.diff(a, axis, arena);
+        }
 
         NDArray res = JNum.zeros(arena, a.getDType(), outShape);
         NDArray in = a.isContiguous() ? a : a.copy();

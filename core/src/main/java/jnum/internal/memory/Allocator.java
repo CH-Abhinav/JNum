@@ -22,6 +22,7 @@ import jnum.internal.layout.ShapeUtil;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -64,6 +65,11 @@ public final class Allocator {
             case i32 -> {
                 for (long i = 0; i < size; i++) {
                     segment.setAtIndex(ValueLayout.JAVA_INT, i, 1);
+                }
+            }
+            case i64 -> {
+                for (long i = 0; i < size; i++) {
+                    segment.setAtIndex(ValueLayout.JAVA_LONG, i, 1L);
                 }
             }
             case f32 -> {
@@ -120,6 +126,26 @@ public final class Allocator {
             );
         }
         DType dType = DType.i32;
+        long byteSize = calcSize * dType.layout.byteSize();
+        MemorySegment segment = arena.allocate(byteSize, 64);
+        MemorySegment.copy(data, 0, segment, dType.layout, 0, data.length);
+        return NDArray.ofRaw(segment, shape, ShapeUtil.calculateDefaultStrides(shape), dType);
+    }
+
+    /**
+     * Creates an array from a primitive long[] array.
+     */
+    public static NDArray from(Arena arena, long[] data, long... shape) {
+        long calcSize = 1;
+        for (long dim : shape) calcSize *= dim;
+        if (calcSize != data.length) {
+            throw new IllegalArgumentException(
+                "Requested shape " + Arrays.toString(shape) +
+                " requires size " + calcSize +
+                ", but the provided array has length " + data.length + "."
+            );
+        }
+        DType dType = DType.i64;
         long byteSize = calcSize * dType.layout.byteSize();
         MemorySegment segment = arena.allocate(byteSize, 64);
         MemorySegment.copy(data, 0, segment, dType.layout, 0, data.length);
@@ -184,6 +210,11 @@ public final class Allocator {
                     resArray.getData().setAtIndex(ValueLayout.JAVA_INT, i, ThreadLocalRandom.current().nextInt());
                 }
             }
+            case i64 -> {
+                for (long i = 0; i < resArray.getSize(); i++) {
+                    resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, i, ThreadLocalRandom.current().nextLong());
+                }
+            }
             case f64 -> {
                 for (long i = 0; i < resArray.getSize(); i++) {
                     resArray.getData().setAtIndex(ValueLayout.JAVA_DOUBLE, i, ThreadLocalRandom.current().nextDouble());
@@ -213,6 +244,11 @@ public final class Allocator {
             case i32 -> {
                 for (long i = 0; i < resArray.getSize(); i++) {
                     resArray.getData().setAtIndex(ValueLayout.JAVA_INT, i, ThreadLocalRandom.current().nextInt(max));
+                }
+            }
+            case i64 -> {
+                for (long i = 0; i < resArray.getSize(); i++) {
+                    resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, i, ThreadLocalRandom.current().nextLong(max));
                 }
             }
             case f64 -> {
@@ -288,6 +324,11 @@ public final class Allocator {
             case i32 -> {
                 for (long i = 0; i < resArray.getSize(); i++) {
                     resArray.getData().setAtIndex(ValueLayout.JAVA_INT, i, ThreadLocalRandom.current().nextInt(min, max));
+                }
+            }
+            case i64 -> {
+                for (long i = 0; i < resArray.getSize(); i++) {
+                    resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, i, ThreadLocalRandom.current().nextLong(min, max));
                 }
             }
             case f64 -> {
@@ -381,11 +422,55 @@ public final class Allocator {
                     segment.setAtIndex(ValueLayout.JAVA_INT, i, (int) (start + i * step));
                 }
             }
+            case i64 -> {
+                for (long i = 0; i < size; i++) {
+                    segment.setAtIndex(ValueLayout.JAVA_LONG, i, (long) (start + i * step));
+                }
+            }
             case bool -> throw new IllegalArgumentException("arange is not supported for boolean type.");
             default -> throw new UnsupportedOperationException("Unsupported dtype: " + dType);
         }
 
         return NDArray.ofRaw(segment, new long[]{size}, new long[]{1}, dType);
+    }
+
+    public static NDArray arange(Arena arena, long start, long stop, long step) {
+        if (step == 0) {
+            throw new IllegalArgumentException("Step cannot be zero.");
+        }
+
+        BigInteger startValue = BigInteger.valueOf(start);
+        BigInteger stopValue = BigInteger.valueOf(stop);
+        BigInteger stepValue = BigInteger.valueOf(step);
+        BigInteger distance = step > 0
+            ? stopValue.subtract(startValue)
+            : startValue.subtract(stopValue);
+        BigInteger stepMagnitude = stepValue.abs();
+        BigInteger count = distance.signum() <= 0
+            ? BigInteger.ZERO
+            : distance.add(stepMagnitude).subtract(BigInteger.ONE).divide(stepMagnitude);
+        long size;
+        try {
+            size = count.longValueExact();
+        } catch (ArithmeticException ex) {
+            throw new IllegalArgumentException("Requested range is too large.", ex);
+        }
+
+        long byteSize;
+        try {
+            byteSize = Math.multiplyExact(size, Long.BYTES);
+        } catch (ArithmeticException ex) {
+            throw new IllegalArgumentException("Requested range is too large.", ex);
+        }
+        MemorySegment segment = arena.allocate(byteSize, 64);
+        long value = start;
+        for (long i = 0; i < size; i++) {
+            segment.setAtIndex(ValueLayout.JAVA_LONG, i, value);
+            if (i + 1 < size) {
+                value = Math.addExact(value, step);
+            }
+        }
+        return NDArray.ofRaw(segment, new long[]{size}, new long[]{1}, DType.i64);
     }
 
     /**
@@ -398,6 +483,7 @@ public final class Allocator {
                 case f32 -> result.setFloat(1.0f, i, i);
                 case f64 -> result.setDouble(1.0, i, i);
                 case i32 -> result.setInt(1, i, i);
+                case i64 -> result.setLong(1L, i, i);
                 case bool -> result.setBoolean(true, i, i);
             }
         }

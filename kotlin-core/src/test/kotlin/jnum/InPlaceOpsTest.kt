@@ -92,4 +92,15 @@ class InPlaceOpsTest {
         a /= 4
         assertEquals(6.0, a[0], 1e-9)
     }
+
+    @Test
+    fun testInPlaceLongAssignmentsPreserveI64Values() {
+        val a = JNum.from(longArrayOf(9_007_199_254_740_993L), 1)
+
+        a += 1L
+        assertEquals(9_007_199_254_740_994L, a.getLong(0))
+
+        a *= 2L
+        assertEquals(18_014_398_509_481_988L, a.getLong(0))
+    }
 }

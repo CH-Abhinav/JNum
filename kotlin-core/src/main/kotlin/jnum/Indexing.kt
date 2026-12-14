@@ -75,6 +75,7 @@ inline operator fun NDArray.set(x: Int, value: Float) = this.setFloat(value, x.t
 
 /** Writes an [Int] value to coordinate [x] in a 1D tensor without heap allocation. */
 inline operator fun NDArray.set(x: Int, value: Int) = this.setInt(value, x.toLong())
+inline operator fun NDArray.set(x: Int, value: Long) = this.setLong(value, x.toLong())
 
 /** Writes a [Double] value to coordinates [x, y] in a 2D tensor without heap allocation. */
 inline operator fun NDArray.set(x: Int, y: Int, value: Double) = this.setDouble(value, x.toLong(), y.toLong())
@@ -84,6 +85,7 @@ inline operator fun NDArray.set(x: Int, y: Int, value: Float) = this.setFloat(va
 
 /** Writes an [Int] value to coordinates [x, y] in a 2D tensor without heap allocation. */
 inline operator fun NDArray.set(x: Int, y: Int, value: Int) = this.setInt(value, x.toLong(), y.toLong())
+inline operator fun NDArray.set(x: Int, y: Int, value: Long) = this.setLong(value, x.toLong(), y.toLong())
 
 /** Writes a [Double] value to coordinates [x, y, z] in a 3D tensor without heap allocation. */
 inline operator fun NDArray.set(x: Int, y: Int, z: Int, value: Double) = this.setDouble(value, x.toLong(), y.toLong(), z.toLong())
@@ -93,6 +95,7 @@ inline operator fun NDArray.set(x: Int, y: Int, z: Int, value: Float) = this.set
 
 /** Writes an [Int] value to coordinates [x, y, z] in a 3D tensor without heap allocation. */
 inline operator fun NDArray.set(x: Int, y: Int, z: Int, value: Int) = this.setInt(value, x.toLong(), y.toLong(), z.toLong())
+inline operator fun NDArray.set(x: Int, y: Int, z: Int, value: Long) = this.setLong(value, x.toLong(), y.toLong(), z.toLong())
 
 // =============================================================================
 // Python-Style Slicing (Ranges, Progressions, Steps, and Full-Axis Token '_')
