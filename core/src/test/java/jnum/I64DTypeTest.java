@@ -88,6 +88,20 @@ class I64DTypeTest {
     }
 
     @Test
+    void expressionEvaluationPreservesLargeIntegerLiterals() {
+        NDArray zero = JNum.from(new long[]{0}, 1);
+        NDArray integerLiteral = JNum.eval("$0 + 9007199254740993", zero);
+        NDArray decimalIntegerLiteral = JNum.eval("$0 + 9007199254740993.0", zero);
+        NDArray maximumIntegerLiteral = JNum.eval("$0 + 9223372036854775807", zero);
+        NDArray minimumLongExpression = JNum.eval("$0 - 9223372036854775807 - 1", zero);
+
+        assertEquals(9_007_199_254_740_993L, integerLiteral.getLong(0));
+        assertEquals(9_007_199_254_740_993L, decimalIntegerLiteral.getLong(0));
+        assertEquals(Long.MAX_VALUE, maximumIntegerLiteral.getLong(0));
+        assertEquals(Long.MIN_VALUE, minimumLongExpression.getLong(0));
+    }
+
+    @Test
     void floatingUnaryOperationsPromoteI64ToF64() {
         NDArray array = JNum.from(new long[]{1L, 4L}, 2);
 

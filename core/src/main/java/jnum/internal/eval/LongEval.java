@@ -17,6 +17,7 @@ package jnum.internal.eval;
 
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
+import java.math.BigDecimal;
 import jnum.DType;
 import jnum.JNum;
 import jnum.NDArray;
@@ -50,13 +51,21 @@ public final class LongEval {
     private LongNode compile(ASTNode node) {
         return switch (node) {
             case ASTNode.Var v -> new VarNode(v.index());
-            case ASTNode.Const c -> new ConstNode((long) c.value());
+            case ASTNode.Const c -> new ConstNode(toLong(c));
             case ASTNode.Add a -> new AddNode(compile(a.left()), compile(a.right()));
             case ASTNode.Sub s -> new SubNode(compile(s.left()), compile(s.right()));
             case ASTNode.Mul m -> new MulNode(compile(m.left()), compile(m.right()));
             case ASTNode.Div d -> new DivNode(compile(d.left()), compile(d.right()));
             case ASTNode.Fma f -> new FmaNode(compile(f.a()), compile(f.b()), compile(f.c()));
         };
+    }
+
+    private static long toLong(ASTNode.Const constant) {
+        try {
+            return new BigDecimal(constant.literal()).longValueExact();
+        } catch (NumberFormatException | ArithmeticException ex) {
+            return (long) constant.value();
+        }
     }
 
     private interface LongNode {

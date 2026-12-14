@@ -69,7 +69,9 @@ public class ExprParserTest {
         ASTNode.Fma fma = (ASTNode.Fma) node;
         assertEquals(new ASTNode.Var(0), fma.a());
         assertEquals(new ASTNode.Var(1), fma.b());
-        assertEquals(new ASTNode.Const(5.0), fma.c());
+        ASTNode.Const constant = (ASTNode.Const) fma.c();
+        assertEquals(5.0, constant.value());
+        assertEquals("5", constant.literal());
     }
 
     @Test
