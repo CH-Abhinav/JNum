@@ -42,6 +42,7 @@ public class ReLU implements Module {
             case f32 -> input.maximum(0.0f);
             case f64 -> input.maximum(0.0);
             case i32 -> input.maximum(0);
+            case i64 -> input.maximum(0L);
             default -> throw new IllegalArgumentException("ReLU unsupported for dtype: " + input.getDType());
         };
     }

@@ -66,6 +66,7 @@ public final class LinalgOps {
             case f32 -> MatMul.matmulFloat(A, B, targetRes);
             case f64 -> MatMul.matmulDouble(A, B, targetRes);
             case i32 -> MatMul.matmulInt(A, B, targetRes);
+            case i64 -> MatMul.matmulLong(A, B, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }

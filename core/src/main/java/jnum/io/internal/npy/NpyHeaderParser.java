@@ -91,6 +91,7 @@ public final class NpyHeaderParser {
             case "f4" -> DType.f32;
             case "f8" -> DType.f64;
             case "i4" -> DType.i32;
+            case "i8" -> DType.i64;
             case "b1", "u1", "?" -> DType.bool;
             default -> throw new UnsupportedOperationException("Unsupported dtype in .npy descr: '" + descr + "'");
         };

@@ -54,6 +54,7 @@ public final class ArithmeticOps {
             case f32 -> Add.addFloat(A, B, resArray);
             case f64 -> Add.addDouble(A, B, resArray);
             case i32 -> Add.addInt(A, B, resArray);
+            case i64 -> LongArithmetic.add(A, B, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -74,6 +75,7 @@ public final class ArithmeticOps {
             case f32 -> Add.addFloat(A, B, targetRes);
             case f64 -> Add.addDouble(A, B, targetRes);
             case i32 -> Add.addInt(A, B, targetRes);
+            case i64 -> LongArithmetic.add(A, B, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -86,6 +88,7 @@ public final class ArithmeticOps {
             case f32 -> Add.addFloat(A, b, resArray);
             case f64 -> Add.addDouble(A, b, resArray);
             case i32 -> Add.addInt(A, (int) b, resArray);
+            case i64 -> LongArithmetic.add(A, (long) b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -98,6 +101,7 @@ public final class ArithmeticOps {
             case f32 -> Add.addFloat(A, b, resArray);
             case f64 -> Add.addDouble(A, b, resArray);
             case i32 -> Add.addInt(A, b, resArray);
+            case i64 -> LongArithmetic.add(A, b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -110,6 +114,7 @@ public final class ArithmeticOps {
             case f32 -> Add.addFloat(A, (float) b, resArray);
             case f64 -> Add.addDouble(A, b, resArray);
             case i32 -> Add.addInt(A, (int) b, resArray);
+            case i64 -> LongArithmetic.add(A, (long) b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -122,6 +127,7 @@ public final class ArithmeticOps {
             case f32 -> Add.addFloat(A, b, targetRes);
             case f64 -> Add.addDouble(A, b, targetRes);
             case i32 -> Add.addInt(A, (int) b, targetRes);
+            case i64 -> LongArithmetic.add(A, (long) b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -134,6 +140,7 @@ public final class ArithmeticOps {
             case f32 -> Add.addFloat(A, b, targetRes);
             case f64 -> Add.addDouble(A, b, targetRes);
             case i32 -> Add.addInt(A, b, targetRes);
+            case i64 -> LongArithmetic.add(A, b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -146,6 +153,31 @@ public final class ArithmeticOps {
             case f32 -> Add.addFloat(A, (float) b, targetRes);
             case f64 -> Add.addDouble(A, b, targetRes);
             case i32 -> Add.addInt(A, (int) b, targetRes);
+            case i64 -> LongArithmetic.add(A, (long) b, targetRes);
+            default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
+        };
+    }
+
+    public static NDArray add(NDArray a, long b) {
+        DType targetType = TypeUtil.promoteTypes(a.getDType(), TypeUtil.scalarType(b));
+        NDArray A = a.cast(targetType);
+        NDArray result = JNum.zeros(targetType, a.internalShapeUnsafe());
+        return switch (targetType) {
+            case f32 -> Add.addFloat(A, (float) b, result);
+            case f64 -> Add.addDouble(A, b, result);
+            case i64 -> LongArithmetic.add(A, b, result);
+            default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
+        };
+    }
+
+    public static NDArray add(NDArray a, long b, NDArray resArray) {
+        DType targetType = TypeUtil.promoteTypes(a.getDType(), TypeUtil.scalarType(b));
+        NDArray A = a.cast(targetType);
+        NDArray targetRes = ValidUtil.validateResultArray(resArray, targetType, a.internalShapeUnsafe());
+        return switch (targetType) {
+            case f32 -> Add.addFloat(A, (float) b, targetRes);
+            case f64 -> Add.addDouble(A, b, targetRes);
+            case i64 -> LongArithmetic.add(A, b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -164,6 +196,7 @@ public final class ArithmeticOps {
             case f32 -> Sub.subFloat(A, B, resArray);
             case f64 -> Sub.subDouble(A, B, resArray);
             case i32 -> Sub.subInt(A, B, resArray);
+            case i64 -> LongArithmetic.subtract(A, B, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -184,6 +217,7 @@ public final class ArithmeticOps {
             case f32 -> Sub.subFloat(A, B, targetRes);
             case f64 -> Sub.subDouble(A, B, targetRes);
             case i32 -> Sub.subInt(A, B, targetRes);
+            case i64 -> LongArithmetic.subtract(A, B, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -196,6 +230,7 @@ public final class ArithmeticOps {
             case f32 -> Sub.subFloat(A, b, resArray);
             case f64 -> Sub.subDouble(A, b, resArray);
             case i32 -> Sub.subInt(A, (int) b, resArray);
+            case i64 -> LongArithmetic.subtract(A, (long) b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -208,6 +243,7 @@ public final class ArithmeticOps {
             case f32 -> Sub.subFloat(A, b, resArray);
             case f64 -> Sub.subDouble(A, b, resArray);
             case i32 -> Sub.subInt(A, b, resArray);
+            case i64 -> LongArithmetic.subtract(A, b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -220,6 +256,7 @@ public final class ArithmeticOps {
             case f32 -> Sub.subFloat(A, (float) b, resArray);
             case f64 -> Sub.subDouble(A, b, resArray);
             case i32 -> Sub.subInt(A, (int) b, resArray);
+            case i64 -> LongArithmetic.subtract(A, (long) b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -232,6 +269,7 @@ public final class ArithmeticOps {
             case f32 -> Sub.subFloat(A, b, targetRes);
             case f64 -> Sub.subDouble(A, b, targetRes);
             case i32 -> Sub.subInt(A, (int) b, targetRes);
+            case i64 -> LongArithmetic.subtract(A, (long) b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -244,6 +282,7 @@ public final class ArithmeticOps {
             case f32 -> Sub.subFloat(A, b, targetRes);
             case f64 -> Sub.subDouble(A, b, targetRes);
             case i32 -> Sub.subInt(A, b, targetRes);
+            case i64 -> LongArithmetic.subtract(A, b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -256,6 +295,31 @@ public final class ArithmeticOps {
             case f32 -> Sub.subFloat(A, (float) b, targetRes);
             case f64 -> Sub.subDouble(A, b, targetRes);
             case i32 -> Sub.subInt(A, (int) b, targetRes);
+            case i64 -> LongArithmetic.subtract(A, (long) b, targetRes);
+            default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
+        };
+    }
+
+    public static NDArray sub(NDArray a, long b) {
+        DType targetType = TypeUtil.promoteTypes(a.getDType(), TypeUtil.scalarType(b));
+        NDArray A = a.cast(targetType);
+        NDArray result = JNum.zeros(targetType, a.internalShapeUnsafe());
+        return switch (targetType) {
+            case f32 -> Sub.subFloat(A, (float) b, result);
+            case f64 -> Sub.subDouble(A, b, result);
+            case i64 -> LongArithmetic.subtract(A, b, result);
+            default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
+        };
+    }
+
+    public static NDArray sub(NDArray a, long b, NDArray resArray) {
+        DType targetType = TypeUtil.promoteTypes(a.getDType(), TypeUtil.scalarType(b));
+        NDArray A = a.cast(targetType);
+        NDArray targetRes = ValidUtil.validateResultArray(resArray, targetType, a.internalShapeUnsafe());
+        return switch (targetType) {
+            case f32 -> Sub.subFloat(A, (float) b, targetRes);
+            case f64 -> Sub.subDouble(A, b, targetRes);
+            case i64 -> LongArithmetic.subtract(A, b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -274,6 +338,7 @@ public final class ArithmeticOps {
             case f32 -> Mul.mulFloat(A, B, resArray);
             case f64 -> Mul.mulDouble(A, B, resArray);
             case i32 -> Mul.mulInt(A, B, resArray);
+            case i64 -> LongArithmetic.multiply(A, B, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -294,6 +359,7 @@ public final class ArithmeticOps {
             case f32 -> Mul.mulFloat(A, B, targetRes);
             case f64 -> Mul.mulDouble(A, B, targetRes);
             case i32 -> Mul.mulInt(A, B, targetRes);
+            case i64 -> LongArithmetic.multiply(A, B, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -306,6 +372,7 @@ public final class ArithmeticOps {
             case f32 -> Mul.mulFloat(A, b, resArray);
             case f64 -> Mul.mulDouble(A, b, resArray);
             case i32 -> Mul.mulInt(A, (int) b, resArray);
+            case i64 -> LongArithmetic.multiply(A, (long) b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -318,6 +385,7 @@ public final class ArithmeticOps {
             case f32 -> Mul.mulFloat(A, b, resArray);
             case f64 -> Mul.mulDouble(A, b, resArray);
             case i32 -> Mul.mulInt(A, b, resArray);
+            case i64 -> LongArithmetic.multiply(A, b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -330,6 +398,7 @@ public final class ArithmeticOps {
             case f32 -> Mul.mulFloat(A, (float) b, resArray);
             case f64 -> Mul.mulDouble(A, b, resArray);
             case i32 -> Mul.mulInt(A, (int) b, resArray);
+            case i64 -> LongArithmetic.multiply(A, (long) b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -342,6 +411,7 @@ public final class ArithmeticOps {
             case f32 -> Mul.mulFloat(A, b, targetRes);
             case f64 -> Mul.mulDouble(A, b, targetRes);
             case i32 -> Mul.mulInt(A, (int) b, targetRes);
+            case i64 -> LongArithmetic.multiply(A, (long) b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -354,6 +424,7 @@ public final class ArithmeticOps {
             case f32 -> Mul.mulFloat(A, b, targetRes);
             case f64 -> Mul.mulDouble(A, b, targetRes);
             case i32 -> Mul.mulInt(A, b, targetRes);
+            case i64 -> LongArithmetic.multiply(A, b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -366,6 +437,31 @@ public final class ArithmeticOps {
             case f32 -> Mul.mulFloat(A, (float) b, targetRes);
             case f64 -> Mul.mulDouble(A, b, targetRes);
             case i32 -> Mul.mulInt(A, (int) b, targetRes);
+            case i64 -> LongArithmetic.multiply(A, (long) b, targetRes);
+            default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
+        };
+    }
+
+    public static NDArray mul(NDArray a, long b) {
+        DType targetType = TypeUtil.promoteTypes(a.getDType(), TypeUtil.scalarType(b));
+        NDArray A = a.cast(targetType);
+        NDArray result = JNum.zeros(targetType, a.internalShapeUnsafe());
+        return switch (targetType) {
+            case f32 -> Mul.mulFloat(A, (float) b, result);
+            case f64 -> Mul.mulDouble(A, b, result);
+            case i64 -> LongArithmetic.multiply(A, b, result);
+            default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
+        };
+    }
+
+    public static NDArray mul(NDArray a, long b, NDArray resArray) {
+        DType targetType = TypeUtil.promoteTypes(a.getDType(), TypeUtil.scalarType(b));
+        NDArray A = a.cast(targetType);
+        NDArray targetRes = ValidUtil.validateResultArray(resArray, targetType, a.internalShapeUnsafe());
+        return switch (targetType) {
+            case f32 -> Mul.mulFloat(A, (float) b, targetRes);
+            case f64 -> Mul.mulDouble(A, b, targetRes);
+            case i64 -> LongArithmetic.multiply(A, b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -384,6 +480,7 @@ public final class ArithmeticOps {
             case f32 -> Div.divFloat(A, B, resArray);
             case f64 -> Div.divDouble(A, B, resArray);
             case i32 -> Div.divInt(A, B, resArray);
+            case i64 -> LongArithmetic.divide(A, B, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -404,6 +501,7 @@ public final class ArithmeticOps {
             case f32 -> Div.divFloat(A, B, targetRes);
             case f64 -> Div.divDouble(A, B, targetRes);
             case i32 -> Div.divInt(A, B, targetRes);
+            case i64 -> LongArithmetic.divide(A, B, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -416,6 +514,7 @@ public final class ArithmeticOps {
             case f32 -> Div.divFloat(A, b, resArray);
             case f64 -> Div.divDouble(A, b, resArray);
             case i32 -> Div.divInt(A, (int) b, resArray);
+            case i64 -> LongArithmetic.divide(A, (long) b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -428,6 +527,7 @@ public final class ArithmeticOps {
             case f32 -> Div.divFloat(A, b, resArray);
             case f64 -> Div.divDouble(A, b, resArray);
             case i32 -> Div.divInt(A, b, resArray);
+            case i64 -> LongArithmetic.divide(A, b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -440,6 +540,7 @@ public final class ArithmeticOps {
             case f32 -> Div.divFloat(A, (float) b, resArray);
             case f64 -> Div.divDouble(A, b, resArray);
             case i32 -> Div.divInt(A, (int) b, resArray);
+            case i64 -> LongArithmetic.divide(A, (long) b, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -452,6 +553,7 @@ public final class ArithmeticOps {
             case f32 -> Div.divFloat(A, b, targetRes);
             case f64 -> Div.divDouble(A, b, targetRes);
             case i32 -> Div.divInt(A, (int) b, targetRes);
+            case i64 -> LongArithmetic.divide(A, (long) b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -464,6 +566,7 @@ public final class ArithmeticOps {
             case f32 -> Div.divFloat(A, b, targetRes);
             case f64 -> Div.divDouble(A, b, targetRes);
             case i32 -> Div.divInt(A, b, targetRes);
+            case i64 -> LongArithmetic.divide(A, b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }
@@ -476,6 +579,31 @@ public final class ArithmeticOps {
             case f32 -> Div.divFloat(A, (float) b, targetRes);
             case f64 -> Div.divDouble(A, b, targetRes);
             case i32 -> Div.divInt(A, (int) b, targetRes);
+            case i64 -> LongArithmetic.divide(A, (long) b, targetRes);
+            default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
+        };
+    }
+
+    public static NDArray div(NDArray a, long b) {
+        DType targetType = TypeUtil.promoteTypes(a.getDType(), TypeUtil.scalarType(b));
+        NDArray A = a.cast(targetType);
+        NDArray result = JNum.zeros(targetType, a.internalShapeUnsafe());
+        return switch (targetType) {
+            case f32 -> Div.divFloat(A, (float) b, result);
+            case f64 -> Div.divDouble(A, b, result);
+            case i64 -> LongArithmetic.divide(A, b, result);
+            default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
+        };
+    }
+
+    public static NDArray div(NDArray a, long b, NDArray resArray) {
+        DType targetType = TypeUtil.promoteTypes(a.getDType(), TypeUtil.scalarType(b));
+        NDArray A = a.cast(targetType);
+        NDArray targetRes = ValidUtil.validateResultArray(resArray, targetType, a.internalShapeUnsafe());
+        return switch (targetType) {
+            case f32 -> Div.divFloat(A, (float) b, targetRes);
+            case f64 -> Div.divDouble(A, b, targetRes);
+            case i64 -> LongArithmetic.divide(A, b, targetRes);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
     }

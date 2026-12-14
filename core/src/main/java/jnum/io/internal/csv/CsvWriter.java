@@ -70,6 +70,7 @@ public final class CsvWriter {
                             int val = contiguous.getData().getAtIndex(ValueLayout.JAVA_INT, index);
                             yield Integer.toString(val);
                         }
+                        case i64 -> Long.toString(contiguous.getData().getAtIndex(ValueLayout.JAVA_LONG, index));
                         case bool -> {
                             byte val = contiguous.getData().getAtIndex(ValueLayout.JAVA_BYTE, index);
                             yield val != 0 ? "1" : "0";

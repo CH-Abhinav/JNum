@@ -74,6 +74,7 @@ public final class MemoryOps {
             switch (a.getDType()) {
                 case f32 -> segment.setAtIndex(ValueLayout.JAVA_FLOAT, i, a.getData().getAtIndex(ValueLayout.JAVA_FLOAT, oldFlatIndex));
                 case i32 -> segment.setAtIndex(ValueLayout.JAVA_INT, i, a.getData().getAtIndex(ValueLayout.JAVA_INT, oldFlatIndex));
+                case i64 -> segment.setAtIndex(ValueLayout.JAVA_LONG, i, a.getData().getAtIndex(ValueLayout.JAVA_LONG, oldFlatIndex));
                 case f64 -> segment.setAtIndex(ValueLayout.JAVA_DOUBLE, i, a.getData().getAtIndex(ValueLayout.JAVA_DOUBLE, oldFlatIndex));
                 case bool -> segment.setAtIndex(ValueLayout.JAVA_BYTE, i, a.getData().getAtIndex(ValueLayout.JAVA_BYTE, oldFlatIndex));
                 default -> throw new UnsupportedOperationException("This dtype " + a.getDType() + " doesn't support this method");
@@ -99,6 +100,7 @@ public final class MemoryOps {
             switch (a.getDType()) {
                 case f32 -> dups.getData().setAtIndex(ValueLayout.JAVA_FLOAT, dstIndex, a.getData().get(ValueLayout.JAVA_FLOAT, byteOffset));
                 case i32 -> dups.getData().setAtIndex(ValueLayout.JAVA_INT, dstIndex, a.getData().get(ValueLayout.JAVA_INT, byteOffset));
+                case i64 -> dups.getData().setAtIndex(ValueLayout.JAVA_LONG, dstIndex, a.getData().get(ValueLayout.JAVA_LONG, byteOffset));
                 case f64 -> dups.getData().setAtIndex(ValueLayout.JAVA_DOUBLE, dstIndex, a.getData().get(ValueLayout.JAVA_DOUBLE, byteOffset));
                 case bool -> dups.getData().setAtIndex(ValueLayout.JAVA_BYTE, dstIndex, a.getData().get(ValueLayout.JAVA_BYTE, byteOffset));
                 default -> throw new UnsupportedOperationException("This dtype " + a.getDType() + " doesn't support this method");
@@ -124,13 +126,18 @@ public final class MemoryOps {
                 case f32 -> safeThis.getData().getAtIndex(ValueLayout.JAVA_FLOAT, i);
                 case f64 -> safeThis.getData().getAtIndex(ValueLayout.JAVA_DOUBLE, i);
                 case i32 -> safeThis.getData().getAtIndex(ValueLayout.JAVA_INT, i);
+                case i64 -> safeThis.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
                 case bool -> safeThis.getData().getAtIndex(ValueLayout.JAVA_BYTE, i) != 0 ? 1.0 : 0.0;
                 default -> throw new UnsupportedOperationException("This dtype " + safeThis.getDType() + " doesn't support this method");
             };
             switch (target) {
                 case f32 -> res.getData().setAtIndex(ValueLayout.JAVA_FLOAT, i, (float) val);
                 case f64 -> res.getData().setAtIndex(ValueLayout.JAVA_DOUBLE, i, val);
-                case i32 -> res.getData().setAtIndex(ValueLayout.JAVA_INT, i, (int) val);
+                case i32 -> res.getData().setAtIndex(ValueLayout.JAVA_INT, i,
+                    safeThis.getDType() == DType.i64
+                        ? (int) safeThis.getData().getAtIndex(ValueLayout.JAVA_LONG, i)
+                        : (int) val);
+                case i64 -> res.getData().setAtIndex(ValueLayout.JAVA_LONG, i, (long) val);
                 case bool -> res.getData().setAtIndex(ValueLayout.JAVA_BYTE, i, (byte) (val != 0.0 ? 1 : 0));
                 default -> throw new UnsupportedOperationException("This dtype " + target + " doesn't support this method");
             }

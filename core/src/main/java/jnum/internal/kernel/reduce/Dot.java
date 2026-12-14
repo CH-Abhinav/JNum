@@ -132,6 +132,22 @@ public final class Dot {
         return total;
     }
 
+    public static double dotLong(NDArray a, NDArray b) {
+        double total = 0.0;
+        NDIter iterA = new NDIter(a.internalShapeUnsafe());
+        NDIter iterB = new NDIter(b.internalShapeUnsafe());
+        while (iterA.hasNext) {
+            long byteOffsetA = ShapeUtil.getByteOffset(iterA.coords, a.internalStridesUnsafe(), a.getDType());
+            long byteOffsetB = ShapeUtil.getByteOffset(iterB.coords, b.internalStridesUnsafe(), b.getDType());
+            long valueA = a.getData().get(ValueLayout.JAVA_LONG, byteOffsetA);
+            long valueB = b.getData().get(ValueLayout.JAVA_LONG, byteOffsetB);
+            total += (double) valueA * (double) valueB;
+            iterA.next();
+            iterB.next();
+        }
+        return total;
+    }
+
     public static double dotDouble(NDArray a,NDArray b){
         if(!a.isContiguous() || !b.isContiguous()){
             double total = 0.0;

@@ -57,8 +57,8 @@ public final class ExprParser {
             } else if (Character.isDigit(c) || c == '.') {
                 int start = i;
                 while (i < len && (Character.isDigit(expr.charAt(i)) || expr.charAt(i) == '.')) i++;
-                // Parse as double to preserve maximum precision for ASTNode
-                tokens.add(new Token(TokenType.NUMBER, "", Double.parseDouble(expr.substring(start, i)), -1));
+                String literal = expr.substring(start, i);
+                tokens.add(new Token(TokenType.NUMBER, literal, Double.parseDouble(literal), -1));
             } else if (c == '$') {
                 i++;
                 int start = i;
@@ -123,7 +123,7 @@ public final class ExprParser {
         Deque<ASTNode> nodeStack = new ArrayDeque<>();
         for (Token t : rpn) {
             if (t.type == TokenType.NUMBER) {
-                nodeStack.push(new ASTNode.Const(t.numVal));
+                nodeStack.push(new ASTNode.Const(t.numVal, t.text));
             } else if (t.type == TokenType.POSITIONAL_VAR || t.type == TokenType.NAMED_VAR) {
                 nodeStack.push(new ASTNode.Var(t.varIndex));
             } else if (t.type == TokenType.OPERATOR) {

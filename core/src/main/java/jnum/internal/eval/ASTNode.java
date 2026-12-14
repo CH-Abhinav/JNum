@@ -17,7 +17,11 @@ package jnum.internal.eval;
 
 public sealed interface ASTNode {
     record Var(int index) implements ASTNode {}
-    record Const(double value) implements ASTNode {}
+    record Const(double value, String literal) implements ASTNode {
+        public Const(double value) {
+            this(value, Double.toString(value));
+        }
+    }
     record Add(ASTNode left, ASTNode right) implements ASTNode {}
     record Sub(ASTNode left, ASTNode right) implements ASTNode {}
     record Mul(ASTNode left, ASTNode right) implements ASTNode {}

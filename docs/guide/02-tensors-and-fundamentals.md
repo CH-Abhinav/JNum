@@ -48,10 +48,11 @@ Every `NDArray` possesses a concrete data type specified by the [`DType`](../../
 | **`f32`** | `ValueLayout.JAVA_FLOAT` | 4 bytes | 32-bit IEEE 754 single-precision float. Default for neural networks and high-throughput vector math. |
 | **`f64`** | `ValueLayout.JAVA_DOUBLE` | 8 bytes | 64-bit IEEE 754 double-precision float. Standard for scientific computing, covariance, and solvers. |
 | **`i32`** | `ValueLayout.JAVA_INT` | 4 bytes | 32-bit signed two's complement integer. Standard for discrete indexes and masks. |
+| **`i64`** | `ValueLayout.JAVA_LONG` | 8 bytes | 64-bit signed two's complement integer for large exact integer values. |
 | **`bool`** | `ValueLayout.JAVA_BYTE` | 1 byte | Boolean truth value stored as an 8-bit byte (`1` for true, `0` for false). |
 
 > [!NOTE]
-> `i64` (long) and `f16` (half precision) are not included in JNum 0.2.0. The JVM Vector API currently provides its highest SIMD performance on 32-bit and 64-bit floating-point and integer primitives.
+> `i64` element-wise arithmetic and array-valued integer operations preserve 64-bit values. Use `sumLong()`, `minLong()`, and `maxLong()` for exact scalar reductions. Scalar statistics and fractional operations return floating-point values; converting very large `i64` values may lose precision. `f16` (half precision) is not currently included.
 
 ---
 
@@ -118,6 +119,9 @@ void main() {
 
     // Zeros with explicit DType.f64
     NDArray z2 = JNum.zeros(DType.f64, 10, 10);
+
+    // Exact 64-bit integer values
+    NDArray ids = JNum.from(new long[] {9_007_199_254_740_993L, 10_000_000_000L});
 
     // Ones (3D tensor of shape [2, 3, 4])
     NDArray o = JNum.ones(2, 3, 4);

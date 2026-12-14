@@ -147,4 +147,16 @@ public final class Abs {
         }
         return resArray;
     }
+
+    public static NDArray absLong(NDArray a, NDArray resArray) {
+        NDIter iterA = new NDIter(resArray.internalShapeUnsafe(), a.internalStridesUnsafe());
+        NDIter iterRes = new NDIter(resArray.internalShapeUnsafe(), resArray.internalStridesUnsafe());
+        while (iterA.hasNext) {
+            long value = a.getData().getAtIndex(ValueLayout.JAVA_LONG, iterA.offset);
+            resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, iterRes.offset, Math.abs(value));
+            iterA.next();
+            iterRes.next();
+        }
+        return resArray;
+    }
 }

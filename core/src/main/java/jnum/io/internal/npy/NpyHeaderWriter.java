@@ -39,6 +39,7 @@ public final class NpyHeaderWriter {
             case f32 -> "<f4";
             case f64 -> "<f8";
             case i32 -> "<i4";
+            case i64 -> "<i8";
             case bool -> "|b1";
         };
 

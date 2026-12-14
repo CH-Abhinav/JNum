@@ -44,8 +44,14 @@ public final class ReduceOps {
             case f32 -> Max.maxFloat(a);
             case f64 -> Max.maxDouble(a);
             case i32 -> Max.maxInt(a);
+            case i64 -> LongReduction.max(a);
             default -> throw new UnsupportedOperationException("This dtype " + a.getDType() + " doesn't support this method");
         };
+    }
+
+    public static long maxLong(NDArray a) {
+        requireI64(a);
+        return LongReduction.max(a);
     }
 
     public static double min(NDArray a) {
@@ -53,8 +59,14 @@ public final class ReduceOps {
             case f32 -> Min.minFloat(a);
             case f64 -> Min.minDouble(a);
             case i32 -> Min.minInt(a);
+            case i64 -> LongReduction.min(a);
             default -> throw new UnsupportedOperationException("This dtype " + a.getDType() + " doesn't support this method");
         };
+    }
+
+    public static long minLong(NDArray a) {
+        requireI64(a);
+        return LongReduction.min(a);
     }
 
     public static double sum(NDArray a) {
@@ -62,8 +74,20 @@ public final class ReduceOps {
             case f32 -> Sum.sumFloat(a);
             case f64 -> Sum.sumDouble(a);
             case i32 -> Sum.sumInt(a);
+            case i64 -> LongReduction.sum(a);
             default -> throw new UnsupportedOperationException("This dtype " + a.getDType() + " doesn't support this method");
         };
+    }
+
+    public static long sumLong(NDArray a) {
+        requireI64(a);
+        return LongReduction.sum(a);
+    }
+
+    private static void requireI64(NDArray array) {
+        if (array.getDType() != DType.i64) {
+            throw new IllegalArgumentException("Expected dtype i64 but was " + array.getDType());
+        }
     }
 
     public static NDArray sum(NDArray a, int axis) {
@@ -73,6 +97,7 @@ public final class ReduceOps {
             case f32 -> Sum.sumFloatAxis(a, axis, resArray);
             case f64 -> Sum.sumDoubleAxis(a, axis, resArray);
             case i32 -> Sum.sumIntAxis(a, axis, resArray);
+            case i64 -> LongReduction.sumAxis(a, axis, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + a.getDType() + " doesn't support this method");
         };
     }
@@ -84,6 +109,7 @@ public final class ReduceOps {
             case f32 -> Max.maxFloatAxis(a, axis, resArray);
             case f64 -> Max.maxDoubleAxis(a, axis, resArray);
             case i32 -> Max.maxIntAxis(a, axis, resArray);
+            case i64 -> LongReduction.maxAxis(a, axis, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + a.getDType() + " doesn't support this method");
         };
     }
@@ -95,6 +121,7 @@ public final class ReduceOps {
             case f32 -> Min.minFloatAxis(a, axis, resArray);
             case f64 -> Min.minDoubleAxis(a, axis, resArray);
             case i32 -> Min.minIntAxis(a, axis, resArray);
+            case i64 -> LongReduction.minAxis(a, axis, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + a.getDType() + " doesn't support this method");
         };
     }
@@ -118,6 +145,7 @@ public final class ReduceOps {
         return switch (targetType) {
             case f32 -> Dot.dotFloat(A, B);
             case i32 -> Dot.dotInt(A, B);
+            case i64 -> Dot.dotLong(A, B);
             case f64 -> Dot.dotDouble(A, B);
             default -> throw new UnsupportedOperationException("This dtype " + targetType + " doesn't support this method");
         };
