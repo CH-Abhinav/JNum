@@ -96,9 +96,10 @@ public final class SafetensorsJsonParser {
             case "F32" -> DType.f32;
             case "F64" -> DType.f64;
             case "I32" -> DType.i32;
+            case "I64" -> DType.i64;
             case "BOOL" -> DType.bool;
             default -> throw new UnsupportedOperationException("Unsupported Safetensors dtype: '" + dtypeStr +
-                    "' for tensor '" + name + "'. Supported: F32, F64, I32, BOOL");
+                    "' for tensor '" + name + "'. Supported: F32, F64, I32, I64, BOOL");
         };
 
         return new SafetensorsTensorDesc(name, dtype, shape, offsets[0], offsets[1]);

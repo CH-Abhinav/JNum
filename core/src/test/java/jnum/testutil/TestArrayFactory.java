@@ -54,6 +54,13 @@ public final class TestArrayFactory {
                 }
                 return JNum.from(data, shape);
             }
+            case i64 -> {
+                long[] data = new long[(int) size];
+                for (int i = 0; i < data.length; i++) {
+                    data[i] = rng.nextLong(200) - 100;
+                }
+                return JNum.from(data, shape);
+            }
             case bool -> {
                 boolean[] data = new boolean[(int) size];
                 for (int i = 0; i < data.length; i++) {
@@ -154,6 +161,17 @@ public final class TestArrayFactory {
                 }
                 return JNum.from(data, shape);
             }
+            case i64 -> {
+                long[] special = {
+                    0L, 1L, -1L, Long.MIN_VALUE, Long.MAX_VALUE,
+                    42L, -42L, 1L << 40, -(1L << 40)
+                };
+                long[] data = new long[(int) size];
+                for (int i = 0; i < data.length; i++) {
+                    data[i] = special[i % special.length];
+                }
+                return JNum.from(data, shape);
+            }
             case bool -> {
                 boolean[] data = new boolean[(int) size];
                 for (int i = 0; i < data.length; i++) {
@@ -172,6 +190,7 @@ public final class TestArrayFactory {
                 case f32 -> res.setFloat(1.0f, i, i);
                 case f64 -> res.setDouble(1.0, i, i);
                 case i32 -> res.setInt(1, i, i);
+                case i64 -> res.setLong(1L, i, i);
                 case bool -> res.setBoolean(true, i, i);
             }
         }

@@ -80,3 +80,15 @@ inline operator fun NDArray.timesAssign(scalar: Int) { this.muli(scalar) }
 /** In-place scalar division: `this /= scalar`. Modifies this array's memory directly. */
 inline operator fun NDArray.divAssign(scalar: Int) { this.divi(scalar) }
 
+/** In-place scalar addition: `this += scalar`. Modifies this array's memory directly. */
+inline operator fun NDArray.plusAssign(scalar: Long) { this.addi(scalar) }
+
+/** In-place scalar subtraction: `this -= scalar`. Modifies this array's memory directly. */
+inline operator fun NDArray.minusAssign(scalar: Long) { this.subi(scalar) }
+
+/** In-place scalar multiplication: `this *= scalar`. Modifies this array's memory directly. */
+inline operator fun NDArray.timesAssign(scalar: Long) { this.muli(scalar) }
+
+/** In-place scalar division: `this /= scalar`. Modifies this array's memory directly. */
+inline operator fun NDArray.divAssign(scalar: Long) { this.divi(scalar) }
+

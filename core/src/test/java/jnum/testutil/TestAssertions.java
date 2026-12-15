@@ -92,6 +92,8 @@ public final class TestAssertions {
                 case f64 -> assertClose(expected.getFlatDouble(idx), actual.getFlatDouble(idx), absTol, relTol);
                 case i32 -> assertEquals(expected.getFlatInt(idx), actual.getFlatInt(idx),
                     () -> "Mismatch at flat index " + idx);
+                case i64 -> assertEquals(expected.getFlatLong(idx), actual.getFlatLong(idx),
+                    () -> "Mismatch at flat index " + idx);
                 case bool -> assertEquals(expected.getFlatBoolean(idx), actual.getFlatBoolean(idx),
                     () -> "Mismatch at flat index " + idx);
             }

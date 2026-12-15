@@ -25,32 +25,43 @@ import static org.junit.jupiter.api.Assertions.*;
 class TypeUtilTest {
 
     // =========================================================================
-    // 01. Complete 4x4 Promotion Matrix
+    // 01. Type Promotion Rules
     // =========================================================================
     @Test
-    @DisplayName("promoteTypes satisfies the complete 4x4 type promotion matrix")
+    @DisplayName("promoteTypes preserves the widest integer and floating-point type")
     void promotionMatrix() {
         // bool + other
         assertEquals(DType.bool, TypeUtil.promoteTypes(DType.bool, DType.bool));
         assertEquals(DType.i32, TypeUtil.promoteTypes(DType.bool, DType.i32));
+        assertEquals(DType.i64, TypeUtil.promoteTypes(DType.bool, DType.i64));
         assertEquals(DType.f32, TypeUtil.promoteTypes(DType.bool, DType.f32));
         assertEquals(DType.f64, TypeUtil.promoteTypes(DType.bool, DType.f64));
 
         // i32 + other
         assertEquals(DType.i32, TypeUtil.promoteTypes(DType.i32, DType.bool));
         assertEquals(DType.i32, TypeUtil.promoteTypes(DType.i32, DType.i32));
+        assertEquals(DType.i64, TypeUtil.promoteTypes(DType.i32, DType.i64));
         assertEquals(DType.f32, TypeUtil.promoteTypes(DType.i32, DType.f32));
         assertEquals(DType.f64, TypeUtil.promoteTypes(DType.i32, DType.f64));
+
+        // i64 promotes with f32 to f64 so large integer values are not rounded to f32.
+        assertEquals(DType.i64, TypeUtil.promoteTypes(DType.i64, DType.bool));
+        assertEquals(DType.i64, TypeUtil.promoteTypes(DType.i64, DType.i32));
+        assertEquals(DType.i64, TypeUtil.promoteTypes(DType.i64, DType.i64));
+        assertEquals(DType.f64, TypeUtil.promoteTypes(DType.i64, DType.f32));
+        assertEquals(DType.f64, TypeUtil.promoteTypes(DType.i64, DType.f64));
 
         // f32 + other
         assertEquals(DType.f32, TypeUtil.promoteTypes(DType.f32, DType.bool));
         assertEquals(DType.f32, TypeUtil.promoteTypes(DType.f32, DType.i32));
+        assertEquals(DType.f64, TypeUtil.promoteTypes(DType.f32, DType.i64));
         assertEquals(DType.f32, TypeUtil.promoteTypes(DType.f32, DType.f32));
         assertEquals(DType.f64, TypeUtil.promoteTypes(DType.f32, DType.f64));
 
         // f64 + other
         assertEquals(DType.f64, TypeUtil.promoteTypes(DType.f64, DType.bool));
         assertEquals(DType.f64, TypeUtil.promoteTypes(DType.f64, DType.i32));
+        assertEquals(DType.f64, TypeUtil.promoteTypes(DType.f64, DType.i64));
         assertEquals(DType.f64, TypeUtil.promoteTypes(DType.f64, DType.f32));
         assertEquals(DType.f64, TypeUtil.promoteTypes(DType.f64, DType.f64));
     }
@@ -73,6 +84,7 @@ class TypeUtilTest {
     @DisplayName("scalarType discovers correct DType for primitives")
     void scalarTypeMapping() {
         assertEquals(DType.i32, TypeUtil.scalarType(42));
+        assertEquals(DType.i64, TypeUtil.scalarType(4_294_967_296L));
         assertEquals(DType.f32, TypeUtil.scalarType(3.14f));
         assertEquals(DType.f64, TypeUtil.scalarType(2.71828));
         assertEquals(DType.bool, TypeUtil.scalarType(true));

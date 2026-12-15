@@ -26,6 +26,7 @@ public class EvalEngine {
     private static final ConcurrentHashMap<String, FloatEval> FLOAT_CACHE = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, DoubleEval> DOUBLE_CACHE = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, IntEval> INT_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, LongEval> LONG_CACHE = new ConcurrentHashMap<>();
 
     public static NDArray evaluatePositional(String expr, NDArray[] vars) {
         return evaluatePositional(java.lang.foreign.Arena.ofAuto(), expr, vars);
@@ -81,6 +82,13 @@ public class EvalEngine {
                         ? ExprParser.parsePositional(pureExpr)
                         : ExprParser.parseNamed(pureExpr, varNames);
                 return new IntEval(genericTree);
+            }).execute(arena, promotedVars);
+
+            case i64 -> LONG_CACHE.computeIfAbsent(cacheKey, k -> {
+                ASTNode genericTree = (varNames == null)
+                        ? ExprParser.parsePositional(pureExpr)
+                        : ExprParser.parseNamed(pureExpr, varNames);
+                return new LongEval(genericTree);
             }).execute(arena, promotedVars);
 
             case bool -> throw new IllegalArgumentException("Math eval() does not support booleans.");

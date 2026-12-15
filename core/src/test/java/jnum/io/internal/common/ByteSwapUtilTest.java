@@ -59,6 +59,23 @@ class ByteSwapUtilTest {
     }
 
     @Test
+    void testSwapInPlaceInt64() {
+        try (Arena arena = Arena.ofConfined()) {
+            long[] values = {0x0123456789ABCDEFL, Long.MIN_VALUE, -1L};
+            MemorySegment segment = arena.allocate((long) values.length * Long.BYTES);
+            for (int i = 0; i < values.length; i++) {
+                segment.setAtIndex(ValueLayout.JAVA_LONG, i, values[i]);
+            }
+
+            ByteSwapUtil.swapInPlace(segment, DType.i64, values.length);
+            ByteSwapUtil.swapInPlace(segment, DType.i64, values.length);
+            for (int i = 0; i < values.length; i++) {
+                assertEquals(values[i], segment.getAtIndex(ValueLayout.JAVA_LONG, i));
+            }
+        }
+    }
+
+    @Test
     void testSwapInPlaceFloat32() {
         try (Arena arena = Arena.ofConfined()) {
             float[] vals = new float[]{1.0f, -2.5f, 0.0f, Float.NaN, Float.POSITIVE_INFINITY};

@@ -118,6 +118,18 @@ inline operator fun NDArray.times(scalar: Int): NDArray = this.mul(scalar)
 /** Divides every element by an [Int] scalar (`a / 2`). */
 inline operator fun NDArray.div(scalar: Int): NDArray = this.div(scalar)
 
+/** Adds a [Long] scalar to every element (`a + 2L`). */
+inline operator fun NDArray.plus(scalar: Long): NDArray = this.add(scalar)
+
+/** Subtracts a [Long] scalar from every element (`a - 2L`). */
+inline operator fun NDArray.minus(scalar: Long): NDArray = this.sub(scalar)
+
+/** Multiplies every element by a [Long] scalar (`a * 2L`). */
+inline operator fun NDArray.times(scalar: Long): NDArray = this.mul(scalar)
+
+/** Divides every element by a [Long] scalar (`a / 2L`). */
+inline operator fun NDArray.div(scalar: Long): NDArray = this.div(scalar)
+
 // =============================================================================
 // Scalar - Array Binary Operators (Left-Hand Scalar: e.g. 2.0 + a, 10.0 - a)
 // =============================================================================

@@ -33,6 +33,7 @@ class DTypeTest {
     void enumConstantsHaveCorrectByteSizes() {
         assertEquals(1, DType.bool.layout.byteSize(), "bool byte size must be 1");
         assertEquals(4, DType.i32.layout.byteSize(), "i32 byte size must be 4");
+        assertEquals(8, DType.i64.layout.byteSize(), "i64 byte size must be 8");
         assertEquals(4, DType.f32.layout.byteSize(), "f32 byte size must be 4");
         assertEquals(8, DType.f64.layout.byteSize(), "f64 byte size must be 8");
     }
@@ -42,6 +43,7 @@ class DTypeTest {
     void enumLayoutsMatchStandardValueLayouts() {
         assertEquals(ValueLayout.JAVA_BYTE, DType.bool.layout);
         assertEquals(ValueLayout.JAVA_INT, DType.i32.layout);
+        assertEquals(ValueLayout.JAVA_LONG, DType.i64.layout);
         assertEquals(ValueLayout.JAVA_FLOAT, DType.f32.layout);
         assertEquals(ValueLayout.JAVA_DOUBLE, DType.f64.layout);
     }
@@ -52,10 +54,11 @@ class DTypeTest {
     @Test
     @DisplayName("DType values and valueOf work as expected")
     void enumValuesAndValueOf() {
-        DType[] expected = {DType.i32, DType.f32, DType.f64, DType.bool};
+        DType[] expected = {DType.i32, DType.i64, DType.f32, DType.f64, DType.bool};
         assertArrayEquals(expected, DType.values());
 
         assertEquals(DType.i32, DType.valueOf("i32"));
+        assertEquals(DType.i64, DType.valueOf("i64"));
         assertEquals(DType.f32, DType.valueOf("f32"));
         assertEquals(DType.f64, DType.valueOf("f64"));
         assertEquals(DType.bool, DType.valueOf("bool"));
