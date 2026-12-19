@@ -22,6 +22,7 @@ import java.lang.foreign.ValueLayout;
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.DoubleVector;
 import jdk.incubator.vector.IntVector;
+import jdk.incubator.vector.LongVector;
 import jdk.incubator.vector.VectorOperators;
 import jnum.NDArray;
 import jnum.internal.layout.NDIter;
@@ -149,13 +150,40 @@ public final class Abs {
     }
 
     public static NDArray absLong(NDArray a, NDArray resArray) {
-        NDIter iterA = new NDIter(resArray.internalShapeUnsafe(), a.internalStridesUnsafe());
-        NDIter iterRes = new NDIter(resArray.internalShapeUnsafe(), resArray.internalStridesUnsafe());
-        while (iterA.hasNext) {
-            long value = a.getData().getAtIndex(ValueLayout.JAVA_LONG, iterA.offset);
-            resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, iterRes.offset, Math.abs(value));
-            iterA.next();
-            iterRes.next();
+        if (a.isContiguous() && resArray.isContiguous()) {
+            long i = 0;
+            long loopbound = a.getSize() - (a.getSize() % (VL_I64 * 2));
+            // max(v, -v) instead of lanewise(ABS): AVX2 has no 64-bit lane abs, and ABS falls back to a
+            // much slower path there. Both give Long.MIN_VALUE for Long.MIN_VALUE, matching Math.abs.
+            for (; i < loopbound; i += VL_I64 * 2) {
+                var v1 = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i * BYTES_I64, NATIVE_ORDER);
+                var v2 = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), (i + VL_I64) * BYTES_I64, NATIVE_ORDER);
+                var VRes1 = v1.max(v1.neg());
+                var VRes2 = v2.max(v2.neg());
+                VRes1.intoMemorySegment(resArray.getData(), i * BYTES_I64, NATIVE_ORDER);
+                VRes2.intoMemorySegment(resArray.getData(), (i + VL_I64) * BYTES_I64, NATIVE_ORDER);
+            }
+            loopbound = SPECIES_I64.loopBound(a.getSize());
+            for (; i < loopbound; i += VL_I64) {
+                var v = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i * BYTES_I64, NATIVE_ORDER);
+                var VRes = v.max(v.neg());
+                VRes.intoMemorySegment(resArray.getData(), i * BYTES_I64, NATIVE_ORDER);
+            }
+            for (; i < a.getSize(); i++) {
+                long val = a.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, i, Math.abs(val));
+            }
+
+        } else {
+            NDIter iterA = new NDIter(resArray.internalShapeUnsafe(), a.internalStridesUnsafe());
+            NDIter iterRes = new NDIter(resArray.internalShapeUnsafe(), resArray.internalStridesUnsafe());
+
+            while (iterA.hasNext) {
+                long val = a.getData().getAtIndex(ValueLayout.JAVA_LONG, iterA.offset);
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, iterRes.offset, Math.abs(val));
+                iterA.next();
+                iterRes.next();
+            }
         }
         return resArray;
     }

@@ -20,6 +20,7 @@ import static jnum.internal.Constants.*;
 import jnum.NDArray;
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.IntVector;
+import jdk.incubator.vector.LongVector;
 import jdk.incubator.vector.DoubleVector;
 import jnum.internal.layout.NDIter;
 
@@ -216,6 +217,70 @@ public final class Maximum {
             while(iterA.hasNext){
                 int valA = a.getData().getAtIndex(ValueLayout.JAVA_INT, iterA.offset);
                 resArray.getData().setAtIndex(ValueLayout.JAVA_INT, iterRes.offset, Math.max(valA, b));
+                
+                iterA.next(); iterRes.next();
+            }
+        }
+        return resArray;
+    }
+
+    public static NDArray maximumLong(NDArray a,NDArray b,NDArray resArray){
+        if (a.isContiguous() && b.isContiguous() && resArray.isContiguous()) {
+            long i = 0;
+            long loopBound = SPECIES_I64.loopBound(a.getSize());
+
+            for (; i < loopBound; i += VL_I64) {
+                var vA = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i * BYTES_I64, NATIVE_ORDER);
+                var vB = LongVector.fromMemorySegment(SPECIES_I64, b.getData(), i * BYTES_I64, NATIVE_ORDER);
+                var vRes = vA.max(vB);
+                vRes.intoMemorySegment(resArray.getData(), i * BYTES_I64, NATIVE_ORDER);
+            }
+
+            for (; i < a.getSize(); i++) {
+                long valA = a.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
+                long valB = b.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, i, Math.max(valA, valB));
+            }
+        } else {
+            var iterA = new NDIter(resArray.internalShapeUnsafe(), a.internalStridesUnsafe());
+            var iterB = new NDIter(resArray.internalShapeUnsafe(), b.internalStridesUnsafe());
+            var iterRes = new NDIter(resArray.internalShapeUnsafe(), resArray.internalStridesUnsafe());
+
+            while (iterA.hasNext) {
+                long valA = a.getData().getAtIndex(ValueLayout.JAVA_LONG, iterA.offset);
+                long valB = b.getData().getAtIndex(ValueLayout.JAVA_LONG, iterB.offset);
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, iterRes.offset, Math.max(valA, valB));
+
+                iterA.next(); iterB.next(); iterRes.next();
+            }
+        }
+        return resArray;
+    }
+
+    public static NDArray maximumLong(NDArray a,long b,NDArray resArray){
+        var vB = LongVector.broadcast(SPECIES_I64, b);
+
+        if(a.isContiguous() && resArray.isContiguous()){
+            long i = 0;
+            long loopBound = SPECIES_I64.loopBound(a.getSize());
+            
+            for (; i < loopBound; i += VL_I64) {
+                var vA = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i * BYTES_I64, NATIVE_ORDER);
+                var vRes = vA.max(vB);
+                vRes.intoMemorySegment(resArray.getData(), i * BYTES_I64, NATIVE_ORDER);
+            }
+
+            for (; i < a.getSize(); i++) {
+                long valA = a.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, i, Math.max(valA, b));
+            }
+        } else {
+            var iterA = new NDIter(resArray.internalShapeUnsafe(), a.internalStridesUnsafe());
+            var iterRes = new NDIter(resArray.internalShapeUnsafe(), resArray.internalStridesUnsafe());
+
+            while(iterA.hasNext){
+                long valA = a.getData().getAtIndex(ValueLayout.JAVA_LONG, iterA.offset);
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, iterRes.offset, Math.max(valA, b));
                 
                 iterA.next(); iterRes.next();
             }

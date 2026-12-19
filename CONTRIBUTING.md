@@ -144,7 +144,7 @@ If you are contributing a new mathematical or tensor operation:
 4. **Kotlin Extensions**: Add inline operator overloads or extension functions in `kotlin-core/src/main/kotlin/jnum/`.
 5. **Unit Tests**: Add tests verifying:
    * Mathematical correctness against known analytical values.
-   * Proper behavior across all supported `DType`s (`f32`, `f64`, `i32`).
+   * Proper behavior across all supported `DType`s (`f32`, `f64`, `i32`, `i64`).
    * Broadcast compatibility and error handling on mismatched dimensions.
 6. **Documentation**: Update the relevant chapter under `docs/guide/` and the Rosetta Stone (`docs/reference/numpy-to-jnum-rosetta-stone.md`).
 

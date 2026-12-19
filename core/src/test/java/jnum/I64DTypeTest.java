@@ -15,6 +15,9 @@
  */
 package jnum;
 
+import java.util.Arrays;
+import java.util.function.LongBinaryOperator;
+import java.util.function.LongUnaryOperator;
 import jnum.internal.layout.TypeUtil;
 import jnum.stat.Stats;
 import org.junit.jupiter.api.Test;
@@ -155,5 +158,226 @@ class I64DTypeTest {
 
         NDArray diagonal = JNum.from(new long[]{large, 2, 3, large + 1}, 2, 2);
         assertEquals((double) large + (double) (large + 1), diagonal.trace());
+    }
+
+    // 67 elements run each SIMD kernel's 2x-unrolled loop, single-vector loop and scalar tail
+    // for both 4-lane (AVX2) and 8-lane (AVX-512) long species.
+    private static final int SIMD_SIZE = 67;
+
+    private static long[] sample(int size, long seed) {
+        long[] values = new long[size];
+        for (int i = 0; i < size; i++) {
+            values[i] = (i % 2 == 0 ? 1 : -1) * (9_007_199_254_740_993L / (i + 1)) + seed * i;
+        }
+        return values;
+    }
+
+    private static long[] flat(NDArray array) {
+        long[] values = new long[(int) array.getSize()];
+        for (int i = 0; i < values.length; i++) values[i] = array.getFlatLong(i);
+        return values;
+    }
+
+    private static long[] combine(long[] x, long[] y, LongBinaryOperator op) {
+        long[] values = new long[x.length];
+        for (int i = 0; i < x.length; i++) values[i] = op.applyAsLong(x[i], y[i]);
+        return values;
+    }
+
+    private static long[] map(long[] x, LongUnaryOperator op) {
+        long[] values = new long[x.length];
+        for (int i = 0; i < x.length; i++) values[i] = op.applyAsLong(x[i]);
+        return values;
+    }
+
+    @Test
+    void elementwiseKernelsMatchScalarReferenceAcrossSimdLoopsAndTail() {
+        long[] x = sample(SIMD_SIZE, 7);
+        long[] y = new long[SIMD_SIZE];
+        for (int i = 0; i < SIMD_SIZE; i++) y[i] = (i % 3 == 0 ? -1 : 1) * (i % 11 + 1);
+        x[3] = Long.MIN_VALUE;
+        x[SIMD_SIZE - 1] = Long.MIN_VALUE;
+        NDArray a = JNum.from(x, SIMD_SIZE);
+        NDArray b = JNum.from(y, SIMD_SIZE);
+
+        assertArrayEquals(combine(x, y, (p, q) -> p + q), flat(a.add(b)));
+        assertArrayEquals(combine(x, y, (p, q) -> p - q), flat(a.sub(b)));
+        assertArrayEquals(combine(x, y, (p, q) -> p * q), flat(a.mul(b)));
+        assertArrayEquals(combine(x, y, (p, q) -> p / q), flat(a.div(b)));
+        assertArrayEquals(combine(x, y, Math::max), flat(a.maximum(b)));
+        assertArrayEquals(combine(x, y, Math::min), flat(a.minimum(b)));
+
+        assertArrayEquals(map(x, v -> v + 5), flat(a.add(5L)));
+        assertArrayEquals(map(x, v -> v - 5), flat(a.sub(5L)));
+        assertArrayEquals(map(x, v -> v * -3), flat(a.mul(-3L)));
+        assertArrayEquals(map(x, v -> v / 3), flat(a.div(3L)));
+        assertArrayEquals(map(x, v -> Math.max(v, 0)), flat(a.maximum(0L)));
+        assertArrayEquals(map(x, v -> Math.min(v, 0)), flat(a.minimum(0L)));
+        assertArrayEquals(map(x, Math::abs), flat(a.abs()));
+    }
+
+    @Test
+    void elementwiseKernelsHandleStridedViews() {
+        long[] x = Arrays.copyOf(sample(SIMD_SIZE, 11), 63);
+        NDArray transposed = JNum.from(x, 7, 9).transpose();
+
+        long[] logical = new long[63];
+        for (int r = 0; r < 9; r++) {
+            for (int c = 0; c < 7; c++) logical[r * 7 + c] = x[c * 9 + r];
+        }
+
+        assertArrayEquals(map(logical, v -> v * 3), flat(transposed.mul(3L)));
+        assertArrayEquals(map(logical, v -> v + v), flat(transposed.add(transposed)));
+        assertArrayEquals(map(logical, Math::abs), flat(transposed.abs()));
+        assertArrayEquals(map(logical, v -> Math.max(v, 1)), flat(transposed.maximum(1L)));
+    }
+
+    @Test
+    void reductionKernelsMatchScalarReference() {
+        long[] x = sample(SIMD_SIZE, 13);
+        x[5] = Long.MAX_VALUE;
+        x[SIMD_SIZE - 2] = Long.MIN_VALUE;
+        NDArray a = JNum.from(x, SIMD_SIZE);
+
+        long sum = 0;
+        for (long v : x) sum += v;
+        assertEquals(sum, a.sumLong());
+        assertEquals((double) sum, a.sum());
+        assertEquals(Long.MAX_VALUE, a.maxLong());
+        assertEquals(Long.MIN_VALUE, a.minLong());
+        assertEquals((double) Long.MAX_VALUE - (double) Long.MIN_VALUE, Stats.ptp(a));
+
+        // Exact for nearby values beyond 2^53, where (double) max - (double) min would give 0.
+        long base = 1L << 60;
+        long[] narrow = new long[SIMD_SIZE];
+        for (int i = 0; i < SIMD_SIZE; i++) narrow[i] = base + i % 3;
+        assertEquals(2.0, Stats.ptp(JNum.from(narrow, SIMD_SIZE)));
+
+        int rows = 3;
+        long[] grid = sample(rows * SIMD_SIZE, 3);
+        NDArray matrix = JNum.from(grid, rows, SIMD_SIZE);
+        NDArray rowSum = matrix.sum(1);
+        NDArray rowMax = matrix.max(1);
+        NDArray rowMin = matrix.min(1);
+        NDArray rowPtp = Stats.ptp(matrix, 1);
+        assertEquals(DType.i64, rowPtp.getDType());
+        for (int r = 0; r < rows; r++) {
+            long expectedSum = 0, expectedMax = Long.MIN_VALUE, expectedMin = Long.MAX_VALUE;
+            for (int c = 0; c < SIMD_SIZE; c++) {
+                long v = grid[r * SIMD_SIZE + c];
+                expectedSum += v;
+                expectedMax = Math.max(expectedMax, v);
+                expectedMin = Math.min(expectedMin, v);
+            }
+            assertEquals(expectedSum, rowSum.getLong(r));
+            assertEquals(expectedMax, rowMax.getLong(r));
+            assertEquals(expectedMin, rowMin.getLong(r));
+            assertEquals(expectedMax - expectedMin, rowPtp.getLong(r));
+        }
+
+        NDArray columnSum = matrix.sum(0);
+        NDArray columnMax = matrix.max(0);
+        NDArray columnMin = matrix.min(0);
+        for (int c = 0; c < SIMD_SIZE; c++) {
+            long expectedSum = 0, expectedMax = Long.MIN_VALUE, expectedMin = Long.MAX_VALUE;
+            for (int r = 0; r < rows; r++) {
+                long v = grid[r * SIMD_SIZE + c];
+                expectedSum += v;
+                expectedMax = Math.max(expectedMax, v);
+                expectedMin = Math.min(expectedMin, v);
+            }
+            assertEquals(expectedSum, columnSum.getLong(c));
+            assertEquals(expectedMax, columnMax.getLong(c));
+            assertEquals(expectedMin, columnMin.getLong(c));
+        }
+    }
+
+    @Test
+    void cumulativeAndDiffKernelsMatchScalarReferenceAlongBothAxes() {
+        int rows = 5;
+        long[] grid = sample(rows * SIMD_SIZE, 17);
+        NDArray matrix = JNum.from(grid, rows, SIMD_SIZE);
+
+        long[] cumsum0 = grid.clone();
+        long[] cumprod0 = grid.clone();
+        for (int r = 1; r < rows; r++) {
+            for (int c = 0; c < SIMD_SIZE; c++) {
+                cumsum0[r * SIMD_SIZE + c] += cumsum0[(r - 1) * SIMD_SIZE + c];
+                cumprod0[r * SIMD_SIZE + c] *= cumprod0[(r - 1) * SIMD_SIZE + c];
+            }
+        }
+        long[] cumsum1 = grid.clone();
+        for (int r = 0; r < rows; r++) {
+            for (int c = 1; c < SIMD_SIZE; c++) cumsum1[r * SIMD_SIZE + c] += cumsum1[r * SIMD_SIZE + c - 1];
+        }
+        long[] cumsumFlat = grid.clone();
+        for (int i = 1; i < cumsumFlat.length; i++) cumsumFlat[i] += cumsumFlat[i - 1];
+
+        assertArrayEquals(cumsum0, flat(Stats.cumsum(matrix, 0)));
+        assertArrayEquals(cumprod0, flat(Stats.cumprod(matrix, 0)));
+        assertArrayEquals(cumsum1, flat(Stats.cumsum(matrix, 1)));
+        assertArrayEquals(cumsumFlat, flat(Stats.cumsum(matrix)));
+
+        long[] diff0 = new long[(rows - 1) * SIMD_SIZE];
+        for (int r = 0; r < rows - 1; r++) {
+            for (int c = 0; c < SIMD_SIZE; c++) {
+                diff0[r * SIMD_SIZE + c] = grid[(r + 1) * SIMD_SIZE + c] - grid[r * SIMD_SIZE + c];
+            }
+        }
+        long[] diff1 = new long[rows * (SIMD_SIZE - 1)];
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < SIMD_SIZE - 1; c++) {
+                diff1[r * (SIMD_SIZE - 1) + c] = grid[r * SIMD_SIZE + c + 1] - grid[r * SIMD_SIZE + c];
+            }
+        }
+        assertArrayEquals(diff0, flat(Stats.diff(matrix, 1, 0)));
+        assertArrayEquals(diff1, flat(Stats.diff(matrix, 1, 1)));
+    }
+
+    @Test
+    void dotAndMatmulMatchScalarReference() {
+        long[] x = new long[SIMD_SIZE];
+        long[] y = new long[SIMD_SIZE];
+        double expectedDot = 0;
+        for (int i = 0; i < SIMD_SIZE; i++) {
+            x[i] = i - 30L;
+            y[i] = 2L * i + 1;
+            expectedDot += (double) (x[i] * y[i]);
+        }
+        assertEquals(expectedDot, JNum.from(x, SIMD_SIZE).dot(JNum.from(y, SIMD_SIZE)));
+
+        // 9 x 13 @ 13 x 11 takes the direct tiled kernel with a remainder row and masked column tails.
+        int n = 9, k = 13, p = 11;
+        long[] lhs = new long[n * k];
+        long[] rhs = new long[k * p];
+        for (int i = 0; i < lhs.length; i++) lhs[i] = (i * 37L % 101) - 50 + (i % 4 == 0 ? 1L << 40 : 0);
+        for (int i = 0; i < rhs.length; i++) rhs[i] = (i * 53L % 97) - 48;
+        long[] expected = new long[n * p];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < p; j++) {
+                long acc = 0;
+                for (int t = 0; t < k; t++) acc += lhs[i * k + t] * rhs[t * p + j];
+                expected[i * p + j] = acc;
+            }
+        }
+        NDArray left = JNum.from(lhs, n, k);
+        assertArrayEquals(expected, flat(left.matmul(JNum.from(rhs, k, p))));
+
+        long[] rhsTransposed = new long[p * k];
+        for (int t = 0; t < k; t++) {
+            for (int j = 0; j < p; j++) rhsTransposed[j * k + t] = rhs[t * p + j];
+        }
+        assertArrayEquals(expected, flat(left.matmul(JNum.from(rhsTransposed, p, k).transpose())));
+    }
+
+    @Test
+    void expressionEvaluationVectorLoopMatchesScalarReference() {
+        long[] x = sample(SIMD_SIZE, 5);
+        long[] y = new long[SIMD_SIZE];
+        for (int i = 0; i < SIMD_SIZE; i++) y[i] = (i % 2 == 0 ? 7 : -9) + i;
+
+        NDArray result = JNum.eval("$0 * $1 + $0 - $1 / 3", JNum.from(x, SIMD_SIZE), JNum.from(y, SIMD_SIZE));
+        assertEquals(DType.i64, result.getDType());
+        assertArrayEquals(combine(x, y, (p, q) -> p * q + p - q / 3), flat(result));
     }
 }

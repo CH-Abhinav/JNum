@@ -21,6 +21,7 @@ import java.lang.foreign.ValueLayout;
 
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.IntVector;
+import jdk.incubator.vector.LongVector;
 import jdk.incubator.vector.DoubleVector;
 import jdk.incubator.vector.VectorOperators;
 import jnum.NDArray;
@@ -89,6 +90,32 @@ public final class Sum {
             total+= a.getData().getAtIndex(ValueLayout.JAVA_INT,i);
         }
         return (double) total;
+    }
+
+    /** Computes the exact (two's-complement wrapping) sum of long elements. */
+    public static long sumLong(NDArray a){
+        if(!a.isContiguous()){
+            long total = 0;
+            NDIter iter = new NDIter(a.internalShapeUnsafe());
+            while(iter.hasNext){
+                long byteOffset = ShapeUtil.getByteOffset(iter.coords, a.internalStridesUnsafe(), a.getDType());
+                total += a.getData().get(ValueLayout.JAVA_LONG, byteOffset);
+                iter.next();
+            }
+            return total;
+        }
+        long i=0;
+        long loopbound=SPECIES_I64.loopBound(a.getSize());
+        var vSum=LongVector.zero(SPECIES_I64);
+        for(;i<loopbound;i+=VL_I64){
+            var v1=LongVector.fromMemorySegment(SPECIES_I64, a.getData(),i*BYTES_I64,NATIVE_ORDER);
+            vSum=vSum.add(v1);
+        }
+        long total=vSum.reduceLanes(VectorOperators.ADD);
+        for(; i< a.getSize(); i++){
+            total+= a.getData().getAtIndex(ValueLayout.JAVA_LONG,i);
+        }
+        return total;
     }
 
     public static double sumDouble(NDArray a){
@@ -193,6 +220,47 @@ public final class Sum {
                     acc += a.getData().getAtIndex(ValueLayout.JAVA_INT, baseOffset + k * strideA);
                 }
                 resArray.getData().setAtIndex(ValueLayout.JAVA_INT, offsetRes, acc);
+            }
+        }
+        return resArray;
+    }
+
+    public static NDArray sumLongAxis(NDArray a,int axis,NDArray resArray){
+        long size= a.internalShapeUnsafe()[axis];
+        long strideA= a.internalStridesUnsafe()[axis];
+
+        for(int i=0;i<resArray.getSize();i++){
+            long tempIndex=i;
+            long baseOffset=0;
+            long offsetRes=0;
+            for (int d = resArray.internalShapeUnsafe().length - 1; d >= 0; d--) {
+                long coord = tempIndex % resArray.internalShapeUnsafe()[d];
+                tempIndex /= resArray.internalShapeUnsafe()[d];
+                offsetRes += coord * resArray.internalStridesUnsafe()[d];
+                
+                int aDim = (d >= axis) ? d + 1 : d;
+                baseOffset += coord * a.internalStridesUnsafe()[aDim];
+            }
+
+            if(strideA==1){
+                var vAcc = LongVector.zero(SPECIES_I64);
+                long k = 0;
+                long loopbound = SPECIES_I64.loopBound(size);
+                for(; k<loopbound ;k += VL_I64){
+                    var vVal = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), (baseOffset + k) * 8L, NATIVE_ORDER);
+                    vAcc = vAcc.add(vVal);
+                }
+                long acc = vAcc.reduceLanes(VectorOperators.ADD);
+                for (; k < size; k++) {
+                    acc += a.getData().getAtIndex(ValueLayout.JAVA_LONG, baseOffset + k);
+                }
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, offsetRes, acc);
+            }else{
+                long acc = 0;
+                for (long k = 0; k < size; k++) {
+                    acc += a.getData().getAtIndex(ValueLayout.JAVA_LONG, baseOffset + k * strideA);
+                }
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, offsetRes, acc);
             }
         }
         return resArray;

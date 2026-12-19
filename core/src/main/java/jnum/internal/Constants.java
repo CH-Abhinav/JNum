@@ -19,6 +19,7 @@ import jdk.incubator.vector.ByteVector;
 import jdk.incubator.vector.DoubleVector;
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.IntVector;
+import jdk.incubator.vector.LongVector;
 import jdk.incubator.vector.VectorSpecies;
 
 import java.io.BufferedReader;
@@ -77,6 +78,10 @@ public final class Constants {
     public static final int VL_I32 = SPECIES_I32.length();
     public static final long BYTES_I32 = 4L;
 
+    public static final VectorSpecies<Long> SPECIES_I64 = LongVector.SPECIES_PREFERRED;
+    public static final int VL_I64 = SPECIES_I64.length();
+    public static final long BYTES_I64 = 8L;
+
     public static final VectorSpecies<Byte> SPECIES_BOOL = ByteVector.SPECIES_PREFERRED;
     public static final int VL_BOOL = SPECIES_BOOL.length();
     public static final long BYTES_BOOL = 1L;
@@ -105,6 +110,7 @@ public final class Constants {
     public static final long VEC_BYTES_F32 = (long) VL_F32 * BYTES_F32;
     public static final long VEC_BYTES_F64 = (long) VL_F64 * BYTES_F64;
     public static final long VEC_BYTES_I32 = (long) VL_I32 * BYTES_I32;
+    public static final long VEC_BYTES_I64 = (long) VL_I64 * BYTES_I64;
 
     // 6 rows x 2 SIMD vectors uses 12 accumulator registers + 2 B registers + 2 A broadcast registers = 16 registers.
     // This fits the 16 architectural vector registers of AVX2/SSE and the 32 registers of AVX-512/NEON/SVE/RVV.
@@ -112,6 +118,7 @@ public final class Constants {
     public static final int NR_F32 = 2 * VL_F32;
     public static final int NR_F64 = 2 * VL_F64;
     public static final int NR_I32 = 2 * VL_I32;
+    public static final int NR_I64 = 2 * VL_I64;
 
     // Backward-compatibility aliases
     public static final int NR_AVX2_F32 = NR_F32;

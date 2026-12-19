@@ -21,6 +21,7 @@ import java.lang.foreign.ValueLayout;
 
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.IntVector;
+import jdk.incubator.vector.LongVector;
 import jdk.incubator.vector.DoubleVector;
 import jdk.incubator.vector.VectorOperators;
 import jnum.NDArray;
@@ -135,6 +136,42 @@ public final class Min {
         return (double) finalMin;
     }
 
+    public static long minLong(NDArray a) {
+        if(!a.isContiguous()){
+            long finalMin = Long.MAX_VALUE;
+            NDIter iter = new NDIter(a.internalShapeUnsafe());
+            while(iter.hasNext){
+                long byteOffset = ShapeUtil.getByteOffset(iter.coords, a.internalStridesUnsafe(), a.getDType());
+                finalMin = Math.min(finalMin, a.getData().get(ValueLayout.JAVA_LONG, byteOffset));
+                iter.next();
+            }
+            return finalMin;
+        }
+        // Two accumulators merged before reduceLanes(): AVX2 has no native 64-bit lane min, and a single
+        // loop-carried accumulator measured several times slower than the scalar loop there.
+        long i = 0;
+        long loopbound = a.getSize() - (a.getSize() % (VL_I64 * 2));
+        var vMin1 = LongVector.broadcast(SPECIES_I64, Long.MAX_VALUE);
+        var vMin2 = LongVector.broadcast(SPECIES_I64, Long.MAX_VALUE);
+        for (; i < loopbound; i += VL_I64 * 2) {
+            var v1 = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i * BYTES_I64, NATIVE_ORDER);
+            var v2 = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), (i + VL_I64) * BYTES_I64, NATIVE_ORDER);
+            vMin1 = vMin1.min(v1);
+            vMin2 = vMin2.min(v2);
+        }
+        loopbound = SPECIES_I64.loopBound(a.getSize());
+        for (; i < loopbound; i += VL_I64) {
+            var v1 = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i * BYTES_I64, NATIVE_ORDER);
+            vMin1 = vMin1.min(v1);
+        }
+        long finalMin = vMin1.min(vMin2).reduceLanes(VectorOperators.MIN);
+        for (; i < a.getSize(); i++) {
+            long tailVal = a.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
+            if (tailVal < finalMin) finalMin = tailVal;
+        }
+        return finalMin;
+    }
+
     public static NDArray minIntAxis(NDArray a,int axis,NDArray resArray){
         long size= a.internalShapeUnsafe()[axis];
         long strideA= a.internalStridesUnsafe()[axis];
@@ -171,6 +208,55 @@ public final class Min {
                     acc = Math.min(acc, a.getData().getAtIndex(ValueLayout.JAVA_INT, baseOffset + k * strideA));
                 }
                 resArray.getData().setAtIndex(ValueLayout.JAVA_INT, offsetRes, acc);
+            }
+        }
+        return resArray;
+    }
+
+    public static NDArray minLongAxis(NDArray a,int axis,NDArray resArray){
+        long size= a.internalShapeUnsafe()[axis];
+        long strideA= a.internalStridesUnsafe()[axis];
+
+        for(int i=0;i<resArray.getSize();i++){
+            long tempIndex=i;
+            long baseOffset=0;
+            long offsetRes=0;
+            for (int d = resArray.internalShapeUnsafe().length - 1; d >= 0; d--) {
+                long coord = tempIndex % resArray.internalShapeUnsafe()[d];
+                tempIndex /= resArray.internalShapeUnsafe()[d];
+                offsetRes += coord * resArray.internalStridesUnsafe()[d];
+
+                int aDim = (d >= axis) ? d + 1 : d;
+                baseOffset += coord * a.internalStridesUnsafe()[aDim];
+            }
+
+            if(strideA==1){
+                var vAcc1 = LongVector.broadcast(SPECIES_I64, Long.MAX_VALUE);
+                var vAcc2 = LongVector.broadcast(SPECIES_I64, Long.MAX_VALUE);
+                long k = 0;
+                long loopbound = size - (size % (VL_I64 * 2));
+                for(; k<loopbound ;k += VL_I64 * 2){
+                    var vVal1 = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), (baseOffset + k) * 8L, NATIVE_ORDER);
+                    var vVal2 = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), (baseOffset + k + VL_I64) * 8L, NATIVE_ORDER);
+                    vAcc1 = vAcc1.min(vVal1);
+                    vAcc2 = vAcc2.min(vVal2);
+                }
+                loopbound = SPECIES_I64.loopBound(size);
+                for(; k<loopbound ;k += VL_I64){
+                    var vVal = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), (baseOffset + k) * 8L, NATIVE_ORDER);
+                    vAcc1 = vAcc1.min(vVal);
+                }
+                long acc = vAcc1.min(vAcc2).reduceLanes(VectorOperators.MIN);
+                for (; k < size; k++) {
+                    acc = Math.min(acc, a.getData().getAtIndex(ValueLayout.JAVA_LONG, baseOffset + k));
+                }
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, offsetRes, acc);
+            }else{
+                long acc = Long.MAX_VALUE;
+                for (long k = 0; k < size; k++) {
+                    acc = Math.min(acc, a.getData().getAtIndex(ValueLayout.JAVA_LONG, baseOffset + k * strideA));
+                }
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, offsetRes, acc);
             }
         }
         return resArray;

@@ -90,4 +90,24 @@ public final class MatMulTier0Nano {
             }
         }
     }
+
+    public static void matmulLong(NDArray a, NDArray b, NDArray resArray, int n, int m, int p) {
+        long[] aStrides = a.internalStridesUnsafe();
+        long[] bStrides = b.internalStridesUnsafe();
+        long[] cStrides = resArray.internalStridesUnsafe();
+        MemorySegment memA = a.getData();
+        MemorySegment memB = b.getData();
+        MemorySegment memC = resArray.getData();
+
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < p; j++) {
+                long sum = 0;
+                for (int k = 0; k < m; k++) {
+                    sum += memA.get(VL_LAYOUT, ((long) i * aStrides[0] + (long) k * aStrides[1]) * 8L)
+                         * memB.get(VL_LAYOUT, ((long) k * bStrides[0] + (long) j * bStrides[1]) * 8L);
+                }
+                memC.set(VL_LAYOUT, ((long) i * cStrides[0] + (long) j * cStrides[1]) * 8L, sum);
+            }
+        }
+    }
 }
