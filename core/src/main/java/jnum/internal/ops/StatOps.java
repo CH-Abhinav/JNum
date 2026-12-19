@@ -16,7 +16,6 @@
 package jnum.internal.ops;
 
 import java.lang.foreign.Arena;
-import java.math.BigInteger;
 import jnum.DType;
 import jnum.JNum;
 import jnum.NDArray;
@@ -30,7 +29,6 @@ import jnum.internal.kernel.stat.Median;
 import jnum.internal.kernel.stat.Mode;
 import jnum.internal.kernel.stat.Ptp;
 import jnum.internal.kernel.stat.Quantile;
-import jnum.internal.kernel.stat.LongStat;
 import jnum.internal.kernel.stat.Std;
 import jnum.internal.kernel.stat.Var;
 import jnum.internal.layout.ShapeUtil;
@@ -231,11 +229,7 @@ public final class StatOps {
             case f32 -> Ptp.ptpFloat(a);
             case f64 -> Ptp.ptpDouble(a);
             case i32 -> Ptp.ptpInt(a);
-            case i64 -> {
-                long min = jnum.internal.kernel.reduce.LongReduction.min(a);
-                long max = jnum.internal.kernel.reduce.LongReduction.max(a);
-                yield BigInteger.valueOf(max).subtract(BigInteger.valueOf(min)).doubleValue();
-            }
+            case i64 -> Ptp.ptpLong(a);
             default -> throw new UnsupportedOperationException("DType " + a.getDType() + " is not supported for ptp.");
         };
     }
@@ -248,14 +242,14 @@ public final class StatOps {
         }
 
         long[] reducedShape = ShapeUtil.calculateReductionShape(a.internalShapeUnsafe(), axis);
-        DType outDType = a.getDType() == DType.i64 ? DType.f64 : a.getDType();
+        DType outDType = a.getDType();
         NDArray resArray = JNum.zeros(arena, outDType, reducedShape);
 
         NDArray res = switch (a.getDType()) {
             case f32 -> Ptp.ptpFloatAxis(a, axis, resArray);
             case f64 -> Ptp.ptpDoubleAxis(a, axis, resArray);
             case i32 -> Ptp.ptpIntAxis(a, axis, resArray);
-            case i64 -> LongStat.ptpAxis(a, axis, resArray);
+            case i64 -> Ptp.ptpLongAxis(a, axis, resArray);
             default -> throw new UnsupportedOperationException("DType " + a.getDType() + " is not supported for axis ptp.");
         };
 
@@ -378,7 +372,7 @@ public final class StatOps {
             case f32 -> Mode.modeFloat(a);
             case f64 -> Mode.modeDouble(a);
             case i32 -> Mode.modeInt(a);
-            case i64 -> LongStat.mode(a);
+            case i64 -> Mode.modeLong(a);
             default -> throw new UnsupportedOperationException("DType " + a.getDType() + " is not supported for mode.");
         };
     }
@@ -397,7 +391,7 @@ public final class StatOps {
             case f32 -> Mode.modeFloatAxis(a, axis, resArray);
             case f64 -> Mode.modeDoubleAxis(a, axis, resArray);
             case i32 -> Mode.modeIntAxis(a, axis, resArray);
-            case i64 -> LongStat.modeAxis(a, axis, resArray);
+            case i64 -> Mode.modeLongAxis(a, axis, resArray);
             default -> throw new UnsupportedOperationException("DType " + a.getDType() + " is not supported for axis mode.");
         };
 
@@ -442,7 +436,7 @@ public final class StatOps {
             case f32 -> CumSum.cumsumFloatFlat(a, res);
             case f64 -> CumSum.cumsumDoubleFlat(a, res);
             case i32 -> CumSum.cumsumIntFlat(a, res);
-            case i64 -> LongStat.cumsumFlat(a, res);
+            case i64 -> CumSum.cumsumLongFlat(a, res);
             default -> throw new UnsupportedOperationException("DType " + a.getDType() + " is not supported for cumsum.");
         };
     }
@@ -459,7 +453,7 @@ public final class StatOps {
             case f32 -> CumSum.cumsumFloatAxis(a, axis, res);
             case f64 -> CumSum.cumsumDoubleAxis(a, axis, res);
             case i32 -> CumSum.cumsumIntAxis(a, axis, res);
-            case i64 -> LongStat.cumsumAxis(a, axis, res);
+            case i64 -> CumSum.cumsumLongAxis(a, axis, res);
             default -> throw new UnsupportedOperationException("DType " + a.getDType() + " is not supported for cumsum.");
         };
     }
@@ -475,7 +469,7 @@ public final class StatOps {
             case f32 -> CumProd.cumprodFloatFlat(a, res);
             case f64 -> CumProd.cumprodDoubleFlat(a, res);
             case i32 -> CumProd.cumprodIntFlat(a, res);
-            case i64 -> LongStat.cumprodFlat(a, res);
+            case i64 -> CumProd.cumprodLongFlat(a, res);
             default -> throw new UnsupportedOperationException("DType " + a.getDType() + " is not supported for cumprod.");
         };
     }
@@ -492,7 +486,7 @@ public final class StatOps {
             case f32 -> CumProd.cumprodFloatAxis(a, axis, res);
             case f64 -> CumProd.cumprodDoubleAxis(a, axis, res);
             case i32 -> CumProd.cumprodIntAxis(a, axis, res);
-            case i64 -> LongStat.cumprodAxis(a, axis, res);
+            case i64 -> CumProd.cumprodLongAxis(a, axis, res);
             default -> throw new UnsupportedOperationException("DType " + a.getDType() + " is not supported for cumprod.");
         };
     }

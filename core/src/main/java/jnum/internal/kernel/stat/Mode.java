@@ -175,6 +175,52 @@ public final class Mode {
         return mode;
     }
 
+    public static double modeLong(NDArray a) {
+        int n = (int) a.getSize();
+        if (n == 0) return Double.NaN;
+        if (n == 1) return (double) a.getData().getAtIndex(ValueLayout.JAVA_LONG, 0);
+
+        long[] buf = new long[n];
+        if (a.isContiguous()) {
+            MemorySegment.copy(a.getData(), ValueLayout.JAVA_LONG, 0, buf, 0, n);
+        } else {
+            NDIter iter = new NDIter(a.internalShapeUnsafe());
+            int idx = 0;
+            while (iter.hasNext) {
+                long offset = ShapeUtil.getByteOffset(iter.coords, a.internalStridesUnsafe(), a.getDType());
+                buf[idx++] = a.getData().get(ValueLayout.JAVA_LONG, offset);
+                iter.next();
+            }
+        }
+
+        Arrays.sort(buf);
+        return (double) findModeLong(buf, n);
+    }
+
+    private static long findModeLong(long[] buf, int n) {
+        long mode = buf[0];
+        int maxCount = 1;
+        long currentVal = buf[0];
+        int currentCount = 1;
+
+        for (int i = 1; i < n; i++) {
+            if (buf[i] == currentVal) {
+                currentCount++;
+            } else {
+                if (currentCount > maxCount) {
+                    maxCount = currentCount;
+                    mode = currentVal;
+                }
+                currentVal = buf[i];
+                currentCount = 1;
+            }
+        }
+        if (currentCount > maxCount) {
+            mode = currentVal;
+        }
+        return mode;
+    }
+
     // =========================================================================
     // AXIS MODE
     // =========================================================================
@@ -274,6 +320,39 @@ public final class Mode {
             Arrays.sort(buf);
             int mVal = findModeInt(buf, size);
             resSeg.setAtIndex(ValueLayout.JAVA_INT, offsetRes, mVal);
+        }
+        return resArray;
+    }
+
+    public static NDArray modeLongAxis(NDArray a, int axis, NDArray resArray) {
+        int size = (int) a.internalShapeUnsafe()[axis];
+        long strideA = a.internalStridesUnsafe()[axis];
+        long resSize = resArray.getSize();
+        MemorySegment aSeg = a.getData();
+        MemorySegment resSeg = resArray.getData();
+
+        long[] buf = new long[size];
+
+        for (long idx = 0; idx < resSize; idx++) {
+            long tempIndex = idx;
+            long baseOffset = 0;
+            long offsetRes = 0;
+            for (int d = resArray.internalShapeUnsafe().length - 1; d >= 0; d--) {
+                long coord = tempIndex % resArray.internalShapeUnsafe()[d];
+                tempIndex /= resArray.internalShapeUnsafe()[d];
+                offsetRes += coord * resArray.internalStridesUnsafe()[d];
+
+                int aDim = (d >= axis) ? d + 1 : d;
+                baseOffset += coord * a.internalStridesUnsafe()[aDim];
+            }
+
+            for (int k = 0; k < size; k++) {
+                buf[k] = aSeg.getAtIndex(ValueLayout.JAVA_LONG, baseOffset + (long) k * strideA);
+            }
+
+            Arrays.sort(buf);
+            long mVal = findModeLong(buf, size);
+            resSeg.setAtIndex(ValueLayout.JAVA_LONG, offsetRes, mVal);
         }
         return resArray;
     }

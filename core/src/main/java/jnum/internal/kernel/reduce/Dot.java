@@ -21,6 +21,7 @@ import java.lang.foreign.ValueLayout;
 
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.IntVector;
+import jdk.incubator.vector.LongVector;
 import jdk.incubator.vector.DoubleVector;
 import jdk.incubator.vector.VectorOperators;
 import jnum.NDArray;
@@ -132,18 +133,48 @@ public final class Dot {
         return total;
     }
 
-    public static double dotLong(NDArray a, NDArray b) {
-        double total = 0.0;
-        NDIter iterA = new NDIter(a.internalShapeUnsafe());
-        NDIter iterB = new NDIter(b.internalShapeUnsafe());
-        while (iterA.hasNext) {
-            long byteOffsetA = ShapeUtil.getByteOffset(iterA.coords, a.internalStridesUnsafe(), a.getDType());
-            long byteOffsetB = ShapeUtil.getByteOffset(iterB.coords, b.internalStridesUnsafe(), b.getDType());
-            long valueA = a.getData().get(ValueLayout.JAVA_LONG, byteOffsetA);
-            long valueB = b.getData().get(ValueLayout.JAVA_LONG, byteOffsetB);
-            total += (double) valueA * (double) valueB;
-            iterA.next();
-            iterB.next();
+    public static double dotLong(NDArray a,NDArray b){
+        if(!a.isContiguous() || !b.isContiguous()){
+            double total = 0.0;
+            NDIter iterA = new NDIter(a.internalShapeUnsafe());
+            NDIter iterB = new NDIter(b.internalShapeUnsafe());
+            while(iterA.hasNext){
+                long byteOffsetA = ShapeUtil.getByteOffset(iterA.coords, a.internalStridesUnsafe(), a.getDType());
+                long byteOffsetB = ShapeUtil.getByteOffset(iterB.coords, b.internalStridesUnsafe(), b.getDType());
+                total += (double) a.getData().get(ValueLayout.JAVA_LONG, byteOffsetA) * (double) b.getData().get(ValueLayout.JAVA_LONG, byteOffsetB);
+                iterA.next();
+                iterB.next();
+            }
+            return total;
+        }
+        long i=0;
+        long loopbound= a.getSize() - (a.getSize() % (VL_I64 * 2));
+        var vSum1 = LongVector.zero(SPECIES_I64);
+        var vSum2 = LongVector.zero(SPECIES_I64);
+
+        for(;i<loopbound;i+=VL_I64*2){
+            var va1=LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i*BYTES_I64, NATIVE_ORDER);
+            var vb1=LongVector.fromMemorySegment(SPECIES_I64, b.getData(), i*BYTES_I64, NATIVE_ORDER);
+            var va2=LongVector.fromMemorySegment(SPECIES_I64, a.getData(), (i+VL_I64)*BYTES_I64, NATIVE_ORDER);
+            var vb2=LongVector.fromMemorySegment(SPECIES_I64, b.getData(), (i+VL_I64)*BYTES_I64, NATIVE_ORDER);
+            vSum1 = va1.mul(vb1).add(vSum1);
+            vSum2 = va2.mul(vb2).add(vSum2);
+        }
+
+        loopbound=SPECIES_I64.loopBound(a.getSize());
+
+        for(;i<loopbound;i+=VL_I64){
+            var v1=LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i*BYTES_I64, NATIVE_ORDER);
+            var v2=LongVector.fromMemorySegment(SPECIES_I64, b.getData(), i*BYTES_I64, NATIVE_ORDER);
+            vSum1=v1.mul(v2).add(vSum1);
+        }
+
+        double total = vSum1.reduceLanes(VectorOperators.ADD);
+        total+=vSum2.reduceLanes(VectorOperators.ADD);
+        for(; i< a.getSize(); i++){
+            long valA = a.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
+            long valB = b.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
+            total += ((double)valA * (double)valB);
         }
         return total;
     }

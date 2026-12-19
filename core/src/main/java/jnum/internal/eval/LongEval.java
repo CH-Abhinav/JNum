@@ -15,15 +15,19 @@
  */
 package jnum.internal.eval;
 
+import jdk.incubator.vector.LongVector;
+import jdk.incubator.vector.VectorSpecies;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.math.BigDecimal;
-import jnum.DType;
-import jnum.JNum;
+import java.nio.ByteOrder;
 import jnum.NDArray;
+import jnum.JNum;
+import jnum.DType;
 
-/** Evaluates symbolic expressions over i64 tensors. */
-public final class LongEval {
+public class LongEval {
+    private static final VectorSpecies<Long> SPECIES = LongVector.SPECIES_PREFERRED;
+    private static final ByteOrder ORDER = ByteOrder.nativeOrder();
 
     private final LongNode root;
 
@@ -37,13 +41,20 @@ public final class LongEval {
 
     public NDArray execute(java.lang.foreign.Arena arena, NDArray[] vars) {
         MemorySegment[] env = new MemorySegment[vars.length];
+        long totalElements = vars[0].getSize();
         for (int i = 0; i < vars.length; i++) env[i] = vars[i].contiguous().getData();
 
         NDArray result = JNum.zeros(arena, DType.i64, vars[0].getShape());
-        MemorySegment destination = result.getData();
-        for (long i = 0; i < result.getSize(); i++) {
+        MemorySegment dst = result.getData();
+
+        long i = 0, loopBound = SPECIES.loopBound(totalElements);
+        for (; i < loopBound; i += SPECIES.length()) {
             long offset = i * Long.BYTES;
-            destination.set(ValueLayout.JAVA_LONG, offset, root.evaluate(offset, env));
+            root.evalVec(SPECIES, offset, env).intoMemorySegment(dst, offset, ORDER);
+        }
+        for (; i < totalElements; i++) {
+            long offset = i * Long.BYTES;
+            dst.set(ValueLayout.JAVA_LONG, offset, root.evalScalar(offset, env));
         }
         return result;
     }
@@ -60,57 +71,47 @@ public final class LongEval {
         };
     }
 
-    private static long toLong(ASTNode.Const constant) {
+    // Parse the literal text so integer constants above 2^53 are not rounded through double.
+    private static long toLong(ASTNode.Const c) {
         try {
-            return new BigDecimal(constant.literal()).longValueExact();
+            return new BigDecimal(c.literal()).longValueExact();
         } catch (NumberFormatException | ArithmeticException ex) {
-            return (long) constant.value();
+            return (long) c.value();
         }
     }
 
-    private interface LongNode {
-        long evaluate(long offset, MemorySegment[] env);
+    interface LongNode {
+        LongVector evalVec(VectorSpecies<Long> s, long off, MemorySegment[] env);
+        long evalScalar(long off, MemorySegment[] env);
     }
 
-    private record VarNode(int index) implements LongNode {
-        public long evaluate(long offset, MemorySegment[] env) {
-            return env[index].get(ValueLayout.JAVA_LONG, offset);
-        }
+    record VarNode(int idx) implements LongNode {
+        public LongVector evalVec(VectorSpecies<Long> s, long off, MemorySegment[] env) { return LongVector.fromMemorySegment(s, env[idx], off, ORDER); }
+        public long evalScalar(long off, MemorySegment[] env) { return env[idx].get(ValueLayout.JAVA_LONG, off); }
     }
-
-    private record ConstNode(long value) implements LongNode {
-        public long evaluate(long offset, MemorySegment[] env) {
-            return value;
-        }
+    record ConstNode(long val) implements LongNode {
+        public LongVector evalVec(VectorSpecies<Long> s, long off, MemorySegment[] env) { return LongVector.broadcast(s, val); }
+        public long evalScalar(long off, MemorySegment[] env) { return val; }
     }
-
-    private record AddNode(LongNode left, LongNode right) implements LongNode {
-        public long evaluate(long offset, MemorySegment[] env) {
-            return left.evaluate(offset, env) + right.evaluate(offset, env);
-        }
+    record AddNode(LongNode l, LongNode r) implements LongNode {
+        public LongVector evalVec(VectorSpecies<Long> s, long off, MemorySegment[] env) { return l.evalVec(s, off, env).add(r.evalVec(s, off, env)); }
+        public long evalScalar(long off, MemorySegment[] env) { return l.evalScalar(off, env) + r.evalScalar(off, env); }
     }
-
-    private record SubNode(LongNode left, LongNode right) implements LongNode {
-        public long evaluate(long offset, MemorySegment[] env) {
-            return left.evaluate(offset, env) - right.evaluate(offset, env);
-        }
+    record SubNode(LongNode l, LongNode r) implements LongNode {
+        public LongVector evalVec(VectorSpecies<Long> s, long off, MemorySegment[] env) { return l.evalVec(s, off, env).sub(r.evalVec(s, off, env)); }
+        public long evalScalar(long off, MemorySegment[] env) { return l.evalScalar(off, env) - r.evalScalar(off, env); }
     }
-
-    private record MulNode(LongNode left, LongNode right) implements LongNode {
-        public long evaluate(long offset, MemorySegment[] env) {
-            return left.evaluate(offset, env) * right.evaluate(offset, env);
-        }
+    record MulNode(LongNode l, LongNode r) implements LongNode {
+        public LongVector evalVec(VectorSpecies<Long> s, long off, MemorySegment[] env) { return l.evalVec(s, off, env).mul(r.evalVec(s, off, env)); }
+        public long evalScalar(long off, MemorySegment[] env) { return l.evalScalar(off, env) * r.evalScalar(off, env); }
     }
-
-    private record DivNode(LongNode left, LongNode right) implements LongNode {
-        public long evaluate(long offset, MemorySegment[] env) {
-            return left.evaluate(offset, env) / right.evaluate(offset, env);
-        }
+    record DivNode(LongNode l, LongNode r) implements LongNode {
+        public LongVector evalVec(VectorSpecies<Long> s, long off, MemorySegment[] env) { return l.evalVec(s, off, env).div(r.evalVec(s, off, env)); }
+        public long evalScalar(long off, MemorySegment[] env) { return l.evalScalar(off, env) / r.evalScalar(off, env); }
     }
-
-    private record FmaNode(LongNode a, LongNode b, LongNode c) implements LongNode {
-        public long evaluate(long offset, MemorySegment[] env) {
-            return a.evaluate(offset, env) * b.evaluate(offset, env) + c.evaluate(offset, env);
-        }
+    record FmaNode(LongNode a, LongNode b, LongNode c) implements LongNode {
+        // LongVector has no fma(), so we do a.mul(b).add(c)
+        public LongVector evalVec(VectorSpecies<Long> s, long off, MemorySegment[] env) { return a.evalVec(s, off, env).mul(b.evalVec(s, off, env)).add(c.evalVec(s, off, env)); }
+        public long evalScalar(long off, MemorySegment[] env) { return (a.evalScalar(off, env) * b.evalScalar(off, env)) + c.evalScalar(off, env); }
     }
 }

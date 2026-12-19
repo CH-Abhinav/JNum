@@ -21,12 +21,13 @@ import java.lang.foreign.ValueLayout;
 
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.IntVector;
+import jdk.incubator.vector.LongVector;
 import jdk.incubator.vector.DoubleVector;
 import jnum.NDArray;
 import jnum.internal.layout.NDIter;
 
 /**
- * Hardware SIMD element-wise subtraction kernel for float, double, and int data types.
+ * Hardware SIMD element-wise subtraction kernel for float, double, int, and long data types.
  *
  * <p>Optimized for HotSpot C2 with:
  * <ul>
@@ -288,6 +289,90 @@ public final class Sub {
             while (iterA.hasNext) {
                 int valA = a.getData().getAtIndex(ValueLayout.JAVA_INT, iterA.offset);
                 resArray.getData().setAtIndex(ValueLayout.JAVA_INT, iterRes.offset, (int)(valA - b));
+                iterA.next();
+                iterRes.next();
+            }
+        }
+        return resArray;
+    }
+
+    public static NDArray subLong(NDArray a, NDArray b, NDArray resArray) {
+        if (a.isContiguous() && b.isContiguous() && resArray.isContiguous()) {
+            long i = 0;
+            long loopbound = a.getSize() - (a.getSize() % (VL_I64 * 2));
+                         
+            for (; i < loopbound; i += VL_I64 * 2) {
+                var vA1 = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i * BYTES_I64, NATIVE_ORDER);
+                var vA2 = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), (i + VL_I64) * BYTES_I64, NATIVE_ORDER);
+                var vB1 = LongVector.fromMemorySegment(SPECIES_I64, b.getData(), i * BYTES_I64, NATIVE_ORDER);
+                var vB2 = LongVector.fromMemorySegment(SPECIES_I64, b.getData(), (i + VL_I64) * BYTES_I64, NATIVE_ORDER);
+                                 
+                var VRes1 = vA1.sub(vB1);
+                var VRes2 = vA2.sub(vB2);
+                                 
+                VRes1.intoMemorySegment(resArray.getData(), i * BYTES_I64, NATIVE_ORDER);
+                VRes2.intoMemorySegment(resArray.getData(), (i + VL_I64) * BYTES_I64, NATIVE_ORDER);
+            }
+            loopbound = SPECIES_I64.loopBound(a.getSize());
+            for (; i < loopbound; i += VL_I64) {
+                var vA = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i * BYTES_I64, NATIVE_ORDER);
+                var vB = LongVector.fromMemorySegment(SPECIES_I64, b.getData(), i * BYTES_I64, NATIVE_ORDER);
+                var VRes = vA.sub(vB);
+                VRes.intoMemorySegment(resArray.getData(), i * BYTES_I64, NATIVE_ORDER);
+            }
+            for (; i < a.getSize(); i++) {
+                long valA = a.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
+                long valB = b.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, i, (long)(valA - valB));
+            }
+        } else {
+            NDIter iterA = new NDIter(resArray.internalShapeUnsafe(), a.internalStridesUnsafe());
+            NDIter iterB = new NDIter(resArray.internalShapeUnsafe(), b.internalStridesUnsafe());
+            NDIter iterRes = new NDIter(resArray.internalShapeUnsafe(), resArray.internalStridesUnsafe());
+            while (iterA.hasNext) {
+                long valA = a.getData().getAtIndex(ValueLayout.JAVA_LONG, iterA.offset);
+                long valB = b.getData().getAtIndex(ValueLayout.JAVA_LONG, iterB.offset);
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, iterRes.offset, (long)(valA - valB));
+                iterA.next();
+                iterB.next();
+                iterRes.next();
+            }
+        }
+        return resArray;
+    }
+
+    public static NDArray subLong(NDArray a, long b, NDArray resArray) {
+        var vB = LongVector.broadcast(SPECIES_I64, b);
+                 
+        if (a.isContiguous() && resArray.isContiguous()) {
+            long i = 0;
+            long loopbound = a.getSize() - (a.getSize() % (VL_I64 * 2));
+                         
+            for (; i < loopbound; i += VL_I64 * 2) {
+                var vA1 = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i * BYTES_I64, NATIVE_ORDER);
+                var vA2 = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), (i + VL_I64) * BYTES_I64, NATIVE_ORDER);
+                var VRes1 = vA1.sub(vB);
+                var VRes2 = vA2.sub(vB);
+                                 
+                VRes1.intoMemorySegment(resArray.getData(), i * BYTES_I64, NATIVE_ORDER);
+                VRes2.intoMemorySegment(resArray.getData(), (i + VL_I64) * BYTES_I64, NATIVE_ORDER);
+            }
+            loopbound = SPECIES_I64.loopBound(a.getSize());
+            for (; i < loopbound; i += VL_I64) {
+                var vA = LongVector.fromMemorySegment(SPECIES_I64, a.getData(), i * BYTES_I64, NATIVE_ORDER);
+                var VRes = vA.sub(vB);
+                VRes.intoMemorySegment(resArray.getData(), i * BYTES_I64, NATIVE_ORDER);
+            }
+            for (; i < a.getSize(); i++) {
+                long valA = a.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, i, (long)(valA - b));
+            }
+        } else {
+            NDIter iterA = new NDIter(resArray.internalShapeUnsafe(), a.internalStridesUnsafe());
+            NDIter iterRes = new NDIter(resArray.internalShapeUnsafe(), resArray.internalStridesUnsafe());
+            while (iterA.hasNext) {
+                long valA = a.getData().getAtIndex(ValueLayout.JAVA_LONG, iterA.offset);
+                resArray.getData().setAtIndex(ValueLayout.JAVA_LONG, iterRes.offset, (long)(valA - b));
                 iterA.next();
                 iterRes.next();
             }

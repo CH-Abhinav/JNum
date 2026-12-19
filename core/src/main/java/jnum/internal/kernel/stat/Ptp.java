@@ -23,6 +23,7 @@ import java.lang.foreign.ValueLayout;
 import jdk.incubator.vector.DoubleVector;
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.IntVector;
+import jdk.incubator.vector.LongVector;
 import jdk.incubator.vector.VectorOperators;
 import jnum.NDArray;
 import jnum.internal.layout.NDIter;
@@ -165,6 +166,65 @@ public final class Ptp {
         return (double) maxVal - (double) minVal;
     }
 
+    public static double ptpLong(NDArray a) {
+        long size = a.getSize();
+        if (size == 0) return Double.NaN;
+        if (!a.isContiguous()) {
+            long minVal = Long.MAX_VALUE;
+            long maxVal = Long.MIN_VALUE;
+            NDIter iter = new NDIter(a.internalShapeUnsafe());
+            while (iter.hasNext) {
+                long byteOffset = ShapeUtil.getByteOffset(iter.coords, a.internalStridesUnsafe(), a.getDType());
+                long val = a.getData().get(ValueLayout.JAVA_LONG, byteOffset);
+                if (val < minVal) minVal = val;
+                if (val > maxVal) maxVal = val;
+                iter.next();
+            }
+            return longRange(minVal, maxVal);
+        }
+
+        // Two accumulator pairs merged before reduceLanes(), as in Max.maxLong / Min.minLong.
+        MemorySegment seg = a.getData();
+        long loopbound = size - (size % (VL_I64 * 2));
+        var vMin1 = LongVector.broadcast(SPECIES_I64, Long.MAX_VALUE);
+        var vMax1 = LongVector.broadcast(SPECIES_I64, Long.MIN_VALUE);
+        var vMin2 = LongVector.broadcast(SPECIES_I64, Long.MAX_VALUE);
+        var vMax2 = LongVector.broadcast(SPECIES_I64, Long.MIN_VALUE);
+
+        long i = 0;
+        for (; i < loopbound; i += VL_I64 * 2) {
+            var v1 = LongVector.fromMemorySegment(SPECIES_I64, seg, i * BYTES_I64, NATIVE_ORDER);
+            var v2 = LongVector.fromMemorySegment(SPECIES_I64, seg, (i + VL_I64) * BYTES_I64, NATIVE_ORDER);
+            vMin1 = vMin1.min(v1);
+            vMax1 = vMax1.max(v1);
+            vMin2 = vMin2.min(v2);
+            vMax2 = vMax2.max(v2);
+        }
+        loopbound = SPECIES_I64.loopBound(size);
+        for (; i < loopbound; i += VL_I64) {
+            var v = LongVector.fromMemorySegment(SPECIES_I64, seg, i * BYTES_I64, NATIVE_ORDER);
+            vMin1 = vMin1.min(v);
+            vMax1 = vMax1.max(v);
+        }
+
+        long minVal = vMin1.min(vMin2).reduceLanes(VectorOperators.MIN);
+        long maxVal = vMax1.max(vMax2).reduceLanes(VectorOperators.MAX);
+
+        for (; i < size; i++) {
+            long val = seg.getAtIndex(ValueLayout.JAVA_LONG, i);
+            if (val < minVal) minVal = val;
+            if (val > maxVal) maxVal = val;
+        }
+
+        return longRange(minVal, maxVal);
+    }
+
+    private static double longRange(long minVal, long maxVal) {
+        long range = maxVal - minVal;
+        // A negative difference means max - min overflowed i64; fall back to floating-point subtraction.
+        return range >= 0 ? (double) range : (double) maxVal - (double) minVal;
+    }
+
     // =========================================================================
     // AXIS PTP
     // =========================================================================
@@ -301,6 +361,38 @@ public final class Ptp {
                 if (val > maxVal) maxVal = val;
             }
             resSeg.setAtIndex(ValueLayout.JAVA_INT, offsetRes, maxVal - minVal);
+        }
+        return resArray;
+    }
+
+    public static NDArray ptpLongAxis(NDArray a, int axis, NDArray resArray) {
+        long size = a.internalShapeUnsafe()[axis];
+        long strideA = a.internalStridesUnsafe()[axis];
+        long resSize = resArray.getSize();
+        MemorySegment aSeg = a.getData();
+        MemorySegment resSeg = resArray.getData();
+
+        for (long i = 0; i < resSize; i++) {
+            long tempIndex = i;
+            long baseOffset = 0;
+            long offsetRes = 0;
+            for (int d = resArray.internalShapeUnsafe().length - 1; d >= 0; d--) {
+                long coord = tempIndex % resArray.internalShapeUnsafe()[d];
+                tempIndex /= resArray.internalShapeUnsafe()[d];
+                offsetRes += coord * resArray.internalStridesUnsafe()[d];
+
+                int aDim = (d >= axis) ? d + 1 : d;
+                baseOffset += coord * a.internalStridesUnsafe()[aDim];
+            }
+
+            long minVal = Long.MAX_VALUE;
+            long maxVal = Long.MIN_VALUE;
+            for (long k = 0; k < size; k++) {
+                long val = aSeg.getAtIndex(ValueLayout.JAVA_LONG, baseOffset + k * strideA);
+                if (val < minVal) minVal = val;
+                if (val > maxVal) maxVal = val;
+            }
+            resSeg.setAtIndex(ValueLayout.JAVA_LONG, offsetRes, maxVal - minVal);
         }
         return resArray;
     }
