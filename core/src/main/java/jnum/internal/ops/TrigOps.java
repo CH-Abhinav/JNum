@@ -20,12 +20,13 @@ import jnum.DType;
 import jnum.JNum;
 import jnum.NDArray;
 import jnum.internal.kernel.trig.*;
+import jnum.internal.layout.ValidUtil;
 
 /**
- * High-level orchestration facade for trigonometric and hyperbolic functions (sin, cos, tan, sinh, cosh, tanh).
+ * High-level orchestration facade for trigonometric and hyperbolic functions.
  *
- * <p>Ensures contiguous buffer materialization if necessary before invoking vectorized
- * math kernels in {@link jnum.internal.kernel.trig}.</p>
+ * <p>Inverse functions handle strided views in logical order and copy overlapping inputs
+ * before writing the result.</p>
  */
 public final class TrigOps {
 
@@ -168,5 +169,83 @@ public final class TrigOps {
 
     public static NDArray tanh(NDArray a, Arena arena) {
         return tanh(a, JNum.zeros(arena, floatingResultType(a.getDType()), a.internalShapeUnsafe()));
+    }
+
+    // Inverse trigonometric functions
+    private static DType numericType(NDArray input) {
+        if (input.getDType() == DType.bool) {
+            throw new UnsupportedOperationException("Trigonometric operations require numeric inputs.");
+        }
+        return input.getDType();
+    }
+
+    private static void validateLayout(NDArray a, boolean output) {
+        // A reversed slice starts at its last element. Its MemorySegment cannot
+        // address negative offsets. Reject it before writing even the first lane.
+        if (a.getSize() == 0) return;
+        long[] shape = a.internalShapeUnsafe();
+        long[] strides = a.internalStridesUnsafe();
+        for (int axis = 0; axis < shape.length; axis++) {
+            if (shape[axis] <= 1) continue;
+            if (strides[axis] < 0) {
+                throw new IllegalArgumentException("Negative strides are not supported.");
+            }
+            if (output && strides[axis] == 0) {
+                throw new IllegalArgumentException("A broadcast view cannot store distinct results.");
+            }
+        }
+    }
+
+    private static NDArray operand(NDArray input, NDArray out) {
+        ValidUtil.validateResultArray(out, floatingResultType(numericType(input)), input.internalShapeUnsafe());
+        validateLayout(input, false);
+        validateLayout(out, true);
+        // Views may alias the destination even when the two arrays are distinct.
+        if (out.getSize() != 0 && input.getData().asOverlappingSlice(out.getData()).isPresent()) {
+            return input.copy();
+        }
+        return input;
+    }
+
+    /** Computes element-wise arc sine in radians. */
+    public static NDArray asin(NDArray a) {
+        return asin(a, Arena.ofAuto());
+    }
+
+    public static NDArray asin(NDArray a, Arena arena) {
+        return asin(a, JNum.zeros(arena, floatingResultType(numericType(a)), a.internalShapeUnsafe()));
+    }
+
+    public static NDArray asin(NDArray a, NDArray res) {
+        Asin.apply(operand(a, res), res);
+        return res;
+    }
+
+    /** Computes element-wise arc cosine in radians. */
+    public static NDArray acos(NDArray a) {
+        return acos(a, Arena.ofAuto());
+    }
+
+    public static NDArray acos(NDArray a, Arena arena) {
+        return acos(a, JNum.zeros(arena, floatingResultType(numericType(a)), a.internalShapeUnsafe()));
+    }
+
+    public static NDArray acos(NDArray a, NDArray res) {
+        Acos.apply(operand(a, res), res);
+        return res;
+    }
+
+    /** Computes element-wise arc tangent in radians. */
+    public static NDArray atan(NDArray a) {
+        return atan(a, Arena.ofAuto());
+    }
+
+    public static NDArray atan(NDArray a, Arena arena) {
+        return atan(a, JNum.zeros(arena, floatingResultType(numericType(a)), a.internalShapeUnsafe()));
+    }
+
+    public static NDArray atan(NDArray a, NDArray res) {
+        Atan.apply(operand(a, res), res);
+        return res;
     }
 }

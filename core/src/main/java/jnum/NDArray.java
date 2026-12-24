@@ -1679,6 +1679,42 @@ public class NDArray {
     public NDArray tanh(NDArray res) { return TrigOps.tanh(this, res); }
     public NDArray tanh(Arena arena) { return TrigOps.tanh(this, arena); }
 
+    /**
+     * Computes the element-wise arc sine in radians.
+     * @see JNum#asin(NDArray)
+     */
+    public NDArray asin() { return TrigOps.asin(this); }
+
+    /** @see JNum#asin(NDArray, NDArray) */
+    public NDArray asin(NDArray res) { return TrigOps.asin(this, res); }
+
+    /** @see JNum#asin(NDArray, Arena) */
+    public NDArray asin(Arena arena) { return TrigOps.asin(this, arena); }
+
+    /**
+     * Computes the element-wise arc cosine in radians.
+     * @see JNum#acos(NDArray)
+     */
+    public NDArray acos() { return TrigOps.acos(this); }
+
+    /** @see JNum#acos(NDArray, NDArray) */
+    public NDArray acos(NDArray res) { return TrigOps.acos(this, res); }
+
+    /** @see JNum#acos(NDArray, Arena) */
+    public NDArray acos(Arena arena) { return TrigOps.acos(this, arena); }
+
+    /**
+     * Computes the element-wise arc tangent in radians.
+     * @see JNum#atan(NDArray)
+     */
+    public NDArray atan() { return TrigOps.atan(this); }
+
+    /** @see JNum#atan(NDArray, NDArray) */
+    public NDArray atan(NDArray res) { return TrigOps.atan(this, res); }
+
+    /** @see JNum#atan(NDArray, Arena) */
+    public NDArray atan(Arena arena) { return TrigOps.atan(this, arena); }
+
     // --- LINEAR ALGEBRA ---
 
     /**
