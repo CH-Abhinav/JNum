@@ -1012,4 +1012,120 @@ public class JNum {
     public static NDArray tanh(NDArray a, Arena arena) {
         return TrigOps.tanh(a, arena);
     }
+
+    /**
+     * Computes the element-wise arc sine in radians.
+     * Values outside [-1, 1] produce NaN.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for negative strides
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray asin(NDArray a) {
+        return TrigOps.asin(a);
+    }
+
+    /**
+     * Computes {@link #asin(NDArray)} into an existing tensor.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param res writable output with the input shape and promoted dtype
+     * @return the supplied output, written in logical element order
+     * @throws IllegalArgumentException for negative strides or an incompatible or broadcast output
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray asin(NDArray a, NDArray res) {
+        return TrigOps.asin(a, res);
+    }
+
+    /**
+     * Computes {@link #asin(NDArray)} in the supplied arena.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param arena arena for the result
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for negative strides
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray asin(NDArray a, Arena arena) {
+        return TrigOps.asin(a, arena);
+    }
+
+    /**
+     * Computes the element-wise arc cosine in radians.
+     * Values outside [-1, 1] produce NaN.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for negative strides
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray acos(NDArray a) {
+        return TrigOps.acos(a);
+    }
+
+    /**
+     * Computes {@link #acos(NDArray)} into an existing tensor.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param res writable output with the input shape and promoted dtype
+     * @return the supplied output, written in logical element order
+     * @throws IllegalArgumentException for negative strides or an incompatible or broadcast output
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray acos(NDArray a, NDArray res) {
+        return TrigOps.acos(a, res);
+    }
+
+    /**
+     * Computes {@link #acos(NDArray)} in the supplied arena.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param arena arena for the result
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for negative strides
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray acos(NDArray a, Arena arena) {
+        return TrigOps.acos(a, arena);
+    }
+
+    /**
+     * Computes the element-wise arc tangent in radians.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for negative strides
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray atan(NDArray a) {
+        return TrigOps.atan(a);
+    }
+
+    /**
+     * Computes {@link #atan(NDArray)} into an existing tensor.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param res writable output with the input shape and promoted dtype
+     * @return the supplied output, written in logical element order
+     * @throws IllegalArgumentException for negative strides or an incompatible or broadcast output
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray atan(NDArray a, NDArray res) {
+        return TrigOps.atan(a, res);
+    }
+
+    /**
+     * Computes {@link #atan(NDArray)} in the supplied arena.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param arena arena for the result
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for negative strides
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray atan(NDArray a, Arena arena) {
+        return TrigOps.atan(a, arena);
+    }
 }
