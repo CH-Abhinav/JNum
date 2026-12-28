@@ -16,30 +16,28 @@
 package jnum.internal.kernel.trig;
 
 import java.util.function.DoubleUnaryOperator;
-import jnum.DType;
 import jnum.NDArray;
 import jnum.internal.layout.NDIter;
 
 import static java.lang.foreign.ValueLayout.*;
 
-/** Scalar tails and views share the same element conversions as the vector kernels. */
-final class TrigKernel {
-    private TrigKernel() {}
+/** Scalar traversal for non-contiguous trigonometric inputs and outputs. */
+public final class TrigKernel {
+    private TrigKernel() {
+        throw new AssertionError();
+    }
 
-    static void strided(NDArray a, NDArray out, DoubleUnaryOperator op) {
+    /** TrigOps validates the output and snapshots overlapping inputs before traversal. */
+    public static NDArray strided(NDArray a, NDArray out, DoubleUnaryOperator op) {
         NDIter input = new NDIter(a.internalShapeUnsafe(), a.internalStridesUnsafe());
         NDIter output = new NDIter(out.internalShapeUnsafe(), out.internalStridesUnsafe());
         for (long i = 0; i < out.getSize(); i++) {
-            write(out, output.offset, op.applyAsDouble(read(a, input.offset)));
+            double value = read(a, input.offset);
+            write(out, output.offset, op.applyAsDouble(value));
             input.next();
             output.next();
         }
-    }
-
-    static void tail(NDArray a, NDArray out, long start, DoubleUnaryOperator op) {
-        for (long i = start; i < out.getSize(); i++) {
-            write(out, i, op.applyAsDouble(read(a, i)));
-        }
+        return out;
     }
 
     private static double read(NDArray a, long index) {
@@ -53,7 +51,10 @@ final class TrigKernel {
     }
 
     private static void write(NDArray out, long index, double value) {
-        if (out.getDType() == DType.f32) out.getData().setAtIndex(JAVA_FLOAT, index, (float) value);
-        else out.getData().setAtIndex(JAVA_DOUBLE, index, value);
+        switch (out.getDType()) {
+            case f32 -> out.getData().setAtIndex(JAVA_FLOAT, index, (float) value);
+            case f64 -> out.getData().setAtIndex(JAVA_DOUBLE, index, value);
+            default -> throw new UnsupportedOperationException("Expected a floating-point output.");
+        }
     }
 }

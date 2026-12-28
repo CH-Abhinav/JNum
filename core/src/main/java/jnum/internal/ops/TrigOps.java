@@ -172,11 +172,11 @@ public final class TrigOps {
     }
 
     // Inverse trigonometric functions
-    private static DType numericType(NDArray input) {
-        if (input.getDType() == DType.bool) {
-            throw new UnsupportedOperationException("Trigonometric operations require numeric inputs.");
-        }
-        return input.getDType();
+    private static DType inverseResultType(DType type) {
+        return switch (type) {
+            case f32, f64, i32, i64 -> floatingResultType(type);
+            default -> throw new UnsupportedOperationException("Unsupported inverse trigonometric dtype: " + type);
+        };
     }
 
     private static void validateLayout(NDArray a, boolean output) {
@@ -197,7 +197,7 @@ public final class TrigOps {
     }
 
     private static NDArray operand(NDArray input, NDArray out) {
-        ValidUtil.validateResultArray(out, floatingResultType(numericType(input)), input.internalShapeUnsafe());
+        ValidUtil.validateResultArray(out, inverseResultType(input.getDType()), input.internalShapeUnsafe());
         validateLayout(input, false);
         validateLayout(out, true);
         // Views may alias the destination even when the two arrays are distinct.
@@ -213,12 +213,21 @@ public final class TrigOps {
     }
 
     public static NDArray asin(NDArray a, Arena arena) {
-        return asin(a, JNum.zeros(arena, floatingResultType(numericType(a)), a.internalShapeUnsafe()));
+        return asin(a, JNum.zeros(arena, inverseResultType(a.getDType()), a.internalShapeUnsafe()));
     }
 
     public static NDArray asin(NDArray a, NDArray res) {
-        Asin.apply(operand(a, res), res);
-        return res;
+        NDArray input = operand(a, res);
+        if (!input.isContiguous() || !res.isContiguous()) {
+            return TrigKernel.strided(input, res, Math::asin);
+        }
+        return switch (input.getDType()) {
+            case f32 -> Asin.asinFloat(input, res);
+            case f64 -> Asin.asinDouble(input, res);
+            case i32 -> Asin.asinInt(input, res);
+            case i64 -> Asin.asinLong(input, res);
+            default -> throw new UnsupportedOperationException("Unsupported asin dtype: " + input.getDType());
+        };
     }
 
     /** Computes element-wise arc cosine in radians. */
@@ -227,12 +236,21 @@ public final class TrigOps {
     }
 
     public static NDArray acos(NDArray a, Arena arena) {
-        return acos(a, JNum.zeros(arena, floatingResultType(numericType(a)), a.internalShapeUnsafe()));
+        return acos(a, JNum.zeros(arena, inverseResultType(a.getDType()), a.internalShapeUnsafe()));
     }
 
     public static NDArray acos(NDArray a, NDArray res) {
-        Acos.apply(operand(a, res), res);
-        return res;
+        NDArray input = operand(a, res);
+        if (!input.isContiguous() || !res.isContiguous()) {
+            return TrigKernel.strided(input, res, Math::acos);
+        }
+        return switch (input.getDType()) {
+            case f32 -> Acos.acosFloat(input, res);
+            case f64 -> Acos.acosDouble(input, res);
+            case i32 -> Acos.acosInt(input, res);
+            case i64 -> Acos.acosLong(input, res);
+            default -> throw new UnsupportedOperationException("Unsupported acos dtype: " + input.getDType());
+        };
     }
 
     /** Computes element-wise arc tangent in radians. */
@@ -241,11 +259,20 @@ public final class TrigOps {
     }
 
     public static NDArray atan(NDArray a, Arena arena) {
-        return atan(a, JNum.zeros(arena, floatingResultType(numericType(a)), a.internalShapeUnsafe()));
+        return atan(a, JNum.zeros(arena, inverseResultType(a.getDType()), a.internalShapeUnsafe()));
     }
 
     public static NDArray atan(NDArray a, NDArray res) {
-        Atan.apply(operand(a, res), res);
-        return res;
+        NDArray input = operand(a, res);
+        if (!input.isContiguous() || !res.isContiguous()) {
+            return TrigKernel.strided(input, res, Math::atan);
+        }
+        return switch (input.getDType()) {
+            case f32 -> Atan.atanFloat(input, res);
+            case f64 -> Atan.atanDouble(input, res);
+            case i32 -> Atan.atanInt(input, res);
+            case i64 -> Atan.atanLong(input, res);
+            default -> throw new UnsupportedOperationException("Unsupported atan dtype: " + input.getDType());
+        };
     }
 }

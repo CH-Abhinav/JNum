@@ -80,6 +80,40 @@ class InverseTrigTest {
         }
     }
 
+    @ParameterizedTest(name = "{0} unrolled blocks, remainder vectors and strided outputs")
+    @MethodSource("operations")
+    void unrolledBlocksAndRemainders(Unary op) {
+        for (DType type : new DType[]{DType.f32, DType.f64, DType.i32, DType.i64}) {
+            DType resultType = type == DType.i32 || type == DType.f32 ? DType.f32 : DType.f64;
+            int lanes = resultType == DType.f64 ? LaneSizes.VL_F64 : LaneSizes.VL_F32;
+            // Five vectors plus one element exercise both the remainder vector and scalar tail.
+            for (int size : new int[]{3 * lanes + 1, 4 * lanes - 1, 4 * lanes, 4 * lanes + 1, 5 * lanes + 1}) {
+                NDArray input = JNum.zeros(type, size);
+                for (int i = 0; i < size; i++) {
+                    if (type == DType.i32 || type == DType.i64) input.set(i % 3 - 1, i);
+                    else input.set((i + 1.0) / (size + 1), i);
+                }
+                if (type == DType.i32) {
+                    input.setInt(Integer.MIN_VALUE, 0);
+                    input.setInt(Integer.MAX_VALUE, size - 1);
+                } else if (type == DType.i64) {
+                    input.setLong(Long.MIN_VALUE, 0);
+                    input.setLong(Long.MAX_VALUE, size - 1);
+                }
+                NDArray result = op.allocate.apply(input);
+                NDArray storage = JNum.ones(resultType, 2L * size);
+                NDArray view = storage.slice("::2");
+                assertSame(view, op.into.apply(input, view));
+                for (int i = 0; i < size; i++) {
+                    double expected = op.reference.applyAsDouble(input.get(i));
+                    assertValue(expected, result.get(i), resultType);
+                    assertValue(expected, storage.get(2L * i), resultType);
+                    assertEquals(1.0, storage.get(2L * i + 1));
+                }
+            }
+        }
+    }
+
     @ParameterizedTest(name = "{0} strided input and output")
     @MethodSource("operations")
     void stridedViewsAndOverlappingOutput(Unary op) {

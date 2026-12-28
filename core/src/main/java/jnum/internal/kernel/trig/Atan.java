@@ -15,51 +15,133 @@
  */
 package jnum.internal.kernel.trig;
 
+import java.lang.foreign.ValueLayout;
 import jdk.incubator.vector.DoubleVector;
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.IntVector;
 import jdk.incubator.vector.LongVector;
 import jdk.incubator.vector.VectorOperators;
-import jnum.DType;
 import jnum.NDArray;
 
 import static jnum.internal.Constants.*;
 
-/** Element-wise arc tangent in radians. */
+/** Element-wise arc tangent in radians for contiguous input and output. */
 public final class Atan {
-    private Atan() {}
+    private Atan() {
+        throw new AssertionError();
+    }
 
-    /** TrigOps supplies a shape-checked, non-overlapping floating-point destination. */
-    public static void apply(NDArray a, NDArray out) {
-        if (!a.isContiguous() || !out.isContiguous()) {
-            TrigKernel.strided(a, out, Math::atan);
-            return;
-        }
-        // Keep the operator constant at each vector call site, even in mixed workloads.
+    public static NDArray atanFloat(NDArray a, NDArray resArray) {
+        long size = a.getSize();
         long i = 0;
-        if (out.getDType() == DType.f32) {
-            boolean integral = a.getDType() == DType.i32;
-            long bound = SPECIES_F32.loopBound(a.getSize());
-            for (; i < bound; i += VL_F32) {
-                long offset = i * BYTES_F32;
-                FloatVector x = integral
-                        ? (FloatVector) IntVector.fromMemorySegment(SPECIES_F32.withLanes(int.class),
-                                a.getData(), offset, NATIVE_ORDER).convert(VectorOperators.I2F, 0)
-                        : FloatVector.fromMemorySegment(SPECIES_F32, a.getData(), offset, NATIVE_ORDER);
-                x.lanewise(VectorOperators.ATAN).intoMemorySegment(out.getData(), offset, NATIVE_ORDER);
-            }
-        } else {
-            boolean integral = a.getDType() == DType.i64;
-            long bound = SPECIES_F64.loopBound(a.getSize());
-            for (; i < bound; i += VL_F64) {
-                long offset = i * BYTES_F64;
-                DoubleVector x = integral
-                        ? (DoubleVector) LongVector.fromMemorySegment(SPECIES_F64.withLanes(long.class),
-                                a.getData(), offset, NATIVE_ORDER).convert(VectorOperators.L2D, 0)
-                        : DoubleVector.fromMemorySegment(SPECIES_F64, a.getData(), offset, NATIVE_ORDER);
-                x.lanewise(VectorOperators.ATAN).intoMemorySegment(out.getData(), offset, NATIVE_ORDER);
-            }
+        long bound = size - size % (VL_F32 * 2);
+        for (; i < bound; i += VL_F32 * 2) {
+            var v1 = FloatVector.fromMemorySegment(SPECIES_F32, a.getData(), i * BYTES_F32, NATIVE_ORDER);
+            var v2 = FloatVector.fromMemorySegment(SPECIES_F32, a.getData(), (i + VL_F32) * BYTES_F32, NATIVE_ORDER);
+            var r1 = v1.lanewise(VectorOperators.ATAN);
+            var r2 = v2.lanewise(VectorOperators.ATAN);
+            r1.intoMemorySegment(resArray.getData(), i * BYTES_F32, NATIVE_ORDER);
+            r2.intoMemorySegment(resArray.getData(), (i + VL_F32) * BYTES_F32, NATIVE_ORDER);
         }
-        TrigKernel.tail(a, out, i, Math::atan);
+
+        bound = SPECIES_F32.loopBound(size);
+        for (; i < bound; i += VL_F32) {
+            var v = FloatVector.fromMemorySegment(SPECIES_F32, a.getData(), i * BYTES_F32, NATIVE_ORDER);
+            var r = v.lanewise(VectorOperators.ATAN);
+            r.intoMemorySegment(resArray.getData(), i * BYTES_F32, NATIVE_ORDER);
+        }
+
+        for (; i < size; i++) {
+            float value = a.getData().getAtIndex(ValueLayout.JAVA_FLOAT, i);
+            resArray.getData().setAtIndex(ValueLayout.JAVA_FLOAT, i, (float) Math.atan(value));
+        }
+        return resArray;
+    }
+
+    public static NDArray atanDouble(NDArray a, NDArray resArray) {
+        long size = a.getSize();
+        long i = 0;
+        long bound = size - size % (VL_F64 * 2);
+        for (; i < bound; i += VL_F64 * 2) {
+            var v1 = DoubleVector.fromMemorySegment(SPECIES_F64, a.getData(), i * BYTES_F64, NATIVE_ORDER);
+            var v2 = DoubleVector.fromMemorySegment(SPECIES_F64, a.getData(), (i + VL_F64) * BYTES_F64, NATIVE_ORDER);
+            var r1 = v1.lanewise(VectorOperators.ATAN);
+            var r2 = v2.lanewise(VectorOperators.ATAN);
+            r1.intoMemorySegment(resArray.getData(), i * BYTES_F64, NATIVE_ORDER);
+            r2.intoMemorySegment(resArray.getData(), (i + VL_F64) * BYTES_F64, NATIVE_ORDER);
+        }
+
+        bound = SPECIES_F64.loopBound(size);
+        for (; i < bound; i += VL_F64) {
+            var v = DoubleVector.fromMemorySegment(SPECIES_F64, a.getData(), i * BYTES_F64, NATIVE_ORDER);
+            var r = v.lanewise(VectorOperators.ATAN);
+            r.intoMemorySegment(resArray.getData(), i * BYTES_F64, NATIVE_ORDER);
+        }
+
+        for (; i < size; i++) {
+            double value = a.getData().getAtIndex(ValueLayout.JAVA_DOUBLE, i);
+            resArray.getData().setAtIndex(ValueLayout.JAVA_DOUBLE, i, Math.atan(value));
+        }
+        return resArray;
+    }
+
+    public static NDArray atanInt(NDArray a, NDArray resArray) {
+        long size = a.getSize();
+        long i = 0;
+        long bound = size - size % (VL_F32 * 2);
+        for (; i < bound; i += VL_F32 * 2) {
+            var v1 = IntVector.fromMemorySegment(SPECIES_F32.withLanes(int.class), a.getData(), i * BYTES_F32, NATIVE_ORDER);
+            var v2 = IntVector.fromMemorySegment(SPECIES_F32.withLanes(int.class), a.getData(), (i + VL_F32) * BYTES_F32, NATIVE_ORDER);
+            var x1 = v1.convert(VectorOperators.I2F, 0);
+            var x2 = v2.convert(VectorOperators.I2F, 0);
+            var r1 = x1.lanewise(VectorOperators.ATAN);
+            var r2 = x2.lanewise(VectorOperators.ATAN);
+            r1.intoMemorySegment(resArray.getData(), i * BYTES_F32, NATIVE_ORDER);
+            r2.intoMemorySegment(resArray.getData(), (i + VL_F32) * BYTES_F32, NATIVE_ORDER);
+        }
+
+        bound = SPECIES_F32.loopBound(size);
+        for (; i < bound; i += VL_F32) {
+            var v = IntVector.fromMemorySegment(SPECIES_F32.withLanes(int.class), a.getData(), i * BYTES_F32, NATIVE_ORDER);
+            var x = v.convert(VectorOperators.I2F, 0);
+            var r = x.lanewise(VectorOperators.ATAN);
+            r.intoMemorySegment(resArray.getData(), i * BYTES_F32, NATIVE_ORDER);
+        }
+
+        for (; i < size; i++) {
+            float value = a.getData().getAtIndex(ValueLayout.JAVA_INT, i);
+            resArray.getData().setAtIndex(ValueLayout.JAVA_FLOAT, i, (float) Math.atan(value));
+        }
+        return resArray;
+    }
+
+    public static NDArray atanLong(NDArray a, NDArray resArray) {
+        long size = a.getSize();
+        long i = 0;
+        long bound = size - size % (VL_F64 * 2);
+        for (; i < bound; i += VL_F64 * 2) {
+            var v1 = LongVector.fromMemorySegment(SPECIES_F64.withLanes(long.class), a.getData(), i * BYTES_F64, NATIVE_ORDER);
+            var v2 = LongVector.fromMemorySegment(SPECIES_F64.withLanes(long.class), a.getData(), (i + VL_F64) * BYTES_F64, NATIVE_ORDER);
+            var x1 = v1.convert(VectorOperators.L2D, 0);
+            var x2 = v2.convert(VectorOperators.L2D, 0);
+            var r1 = x1.lanewise(VectorOperators.ATAN);
+            var r2 = x2.lanewise(VectorOperators.ATAN);
+            r1.intoMemorySegment(resArray.getData(), i * BYTES_F64, NATIVE_ORDER);
+            r2.intoMemorySegment(resArray.getData(), (i + VL_F64) * BYTES_F64, NATIVE_ORDER);
+        }
+
+        bound = SPECIES_F64.loopBound(size);
+        for (; i < bound; i += VL_F64) {
+            var v = LongVector.fromMemorySegment(SPECIES_F64.withLanes(long.class), a.getData(), i * BYTES_F64, NATIVE_ORDER);
+            var x = v.convert(VectorOperators.L2D, 0);
+            var r = x.lanewise(VectorOperators.ATAN);
+            r.intoMemorySegment(resArray.getData(), i * BYTES_F64, NATIVE_ORDER);
+        }
+
+        for (; i < size; i++) {
+            double value = a.getData().getAtIndex(ValueLayout.JAVA_LONG, i);
+            resArray.getData().setAtIndex(ValueLayout.JAVA_DOUBLE, i, Math.atan(value));
+        }
+        return resArray;
     }
 }
