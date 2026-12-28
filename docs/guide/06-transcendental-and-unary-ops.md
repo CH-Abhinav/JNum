@@ -87,6 +87,21 @@ NDArray cosWave = theta.cos();
 NDArray tanWave = theta.tan();
 ```
 
+### Inverse trigonometric functions
+
+Use `x.asin()`, `x.acos()` and `x.atan()` or their static equivalents
+`JNum.asin(x)`, `JNum.acos(x)` and `JNum.atan(x)`. Results are in radians.
+For example, `JNum.from(new double[]{0, 1}, 2).acos()` returns
+`[π/2, 0]`. Both `asin` and `acos` return NaN for values outside [-1, 1].
+
+The result keeps the input shape. Floating-point types are preserved, i32
+promotes to f32 and i64 to f64. Boolean inputs are unsupported. Pass an
+`Arena` to control the result lifetime or supply a writable output tensor
+with the exact result shape and type. Transposes and positive strides are supported.
+Negative strides and repeated broadcast destinations are rejected before
+writing. Inputs that overlap the output are copied. Contiguous integer
+inputs are converted in vector lanes without allocating a full floating-point copy.
+
 ---
 
 ## 3. Hyperbolic Trigonometry

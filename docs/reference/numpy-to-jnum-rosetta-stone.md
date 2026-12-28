@@ -74,6 +74,9 @@ This reference provides a side-by-side comparison of common numerical operations
 | **Sine** | `np.sin(a)` | `a.sin()` or `JNum.sin(a)` | `a.sin()` or `JNum.sin(a)` |
 | **Cosine** | `np.cos(a)` | `a.cos()` or `JNum.cos(a)` | `a.cos()` or `JNum.cos(a)` |
 | **Tangent** | `np.tan(a)` | `a.tan()` or `JNum.tan(a)` | `a.tan()` or `JNum.tan(a)` |
+| **Arc sine** | `np.arcsin(a)` | `a.asin()` or `JNum.asin(a)` | `a.asin()` |
+| **Arc cosine** | `np.arccos(a)` | `a.acos()` or `JNum.acos(a)` | `a.acos()` |
+| **Arc tangent** | `np.arctan(a)` | `a.atan()` or `JNum.atan(a)` | `a.atan()` |
 | **Hyperbolic Sine** | `np.sinh(a)` | `a.sinh()` or `JNum.sinh(a)` | `a.sinh()` or `JNum.sinh(a)` |
 | **Hyperbolic Cosine** | `np.cosh(a)` | `a.cosh()` or `JNum.cosh(a)` | `a.cosh()` or `JNum.cosh(a)` |
 | **Hyperbolic Tanh** | `np.tanh(a)` | `a.tanh()` or `JNum.tanh(a)` | `a.tanh()` or `JNum.tanh(a)` |
