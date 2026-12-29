@@ -123,6 +123,23 @@ NDArray tanh2 = JNum.tanh(x);
 // Output: [-0.9640, -0.7615, 0.0, 0.7615, 0.9640]
 ```
 
+### Inverse hyperbolic functions
+
+| Instance method | Static function | Behavior |
+| :--- | :--- | :--- |
+| `x.asinh()` | `JNum.asinh(x)` | Accepts all real values and preserves signed zero and infinities. |
+| `x.acosh()` | `JNum.acosh(x)` | Returns zero at 1 and NaN below 1. |
+| `x.atanh()` | `JNum.atanh(x)` | Returns ±infinity at ±1, NaN outside [-1, 1], and preserves signed zero. |
+
+```java
+NDArray values = JNum.from(new double[]{0.0, 0.5, 1.0}, 3);
+NDArray result = values.atanh(); // [0.0, 0.549306..., Infinity]
+```
+
+All three operations propagate NaN and keep the input shape. They follow the same
+[type promotion, output buffer, and stride rules](#inverse-trigonometric-functions)
+as `asin`, `acos`, and `atan`, including the overloads that accept an `Arena`.
+
 ---
 
 ## 4. Practical Recipe: Simulating a Damped Harmonic Wave

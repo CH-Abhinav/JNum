@@ -275,4 +275,74 @@ public final class TrigOps {
             default -> throw new UnsupportedOperationException("Unsupported atan dtype: " + input.getDType());
         };
     }
+
+    // Inverse hyperbolic functions
+    /** Computes element-wise inverse hyperbolic sine. */
+    public static NDArray asinh(NDArray a) {
+        return asinh(a, Arena.ofAuto());
+    }
+
+    public static NDArray asinh(NDArray a, Arena arena) {
+        return asinh(a, JNum.zeros(arena, inverseResultType(a.getDType()), a.internalShapeUnsafe()));
+    }
+
+    public static NDArray asinh(NDArray a, NDArray res) {
+        NDArray input = operand(a, res);
+        if (!input.isContiguous() || !res.isContiguous()) {
+            return TrigKernel.strided(input, res, Asinh::scalar);
+        }
+        return switch (input.getDType()) {
+            case f32 -> Asinh.asinhFloat(input, res);
+            case f64 -> Asinh.asinhDouble(input, res);
+            case i32 -> Asinh.asinhInt(input, res);
+            case i64 -> Asinh.asinhLong(input, res);
+            default -> throw new UnsupportedOperationException("Unsupported asinh dtype: " + input.getDType());
+        };
+    }
+
+    /** Computes element-wise inverse hyperbolic cosine. */
+    public static NDArray acosh(NDArray a) {
+        return acosh(a, Arena.ofAuto());
+    }
+
+    public static NDArray acosh(NDArray a, Arena arena) {
+        return acosh(a, JNum.zeros(arena, inverseResultType(a.getDType()), a.internalShapeUnsafe()));
+    }
+
+    public static NDArray acosh(NDArray a, NDArray res) {
+        NDArray input = operand(a, res);
+        if (!input.isContiguous() || !res.isContiguous()) {
+            return TrigKernel.strided(input, res, Acosh::scalar);
+        }
+        return switch (input.getDType()) {
+            case f32 -> Acosh.acoshFloat(input, res);
+            case f64 -> Acosh.acoshDouble(input, res);
+            case i32 -> Acosh.acoshInt(input, res);
+            case i64 -> Acosh.acoshLong(input, res);
+            default -> throw new UnsupportedOperationException("Unsupported acosh dtype: " + input.getDType());
+        };
+    }
+
+    /** Computes element-wise inverse hyperbolic tangent. */
+    public static NDArray atanh(NDArray a) {
+        return atanh(a, Arena.ofAuto());
+    }
+
+    public static NDArray atanh(NDArray a, Arena arena) {
+        return atanh(a, JNum.zeros(arena, inverseResultType(a.getDType()), a.internalShapeUnsafe()));
+    }
+
+    public static NDArray atanh(NDArray a, NDArray res) {
+        NDArray input = operand(a, res);
+        if (!input.isContiguous() || !res.isContiguous()) {
+            return TrigKernel.strided(input, res, Atanh::scalar);
+        }
+        return switch (input.getDType()) {
+            case f32 -> Atanh.atanhFloat(input, res);
+            case f64 -> Atanh.atanhDouble(input, res);
+            case i32 -> Atanh.atanhInt(input, res);
+            case i64 -> Atanh.atanhLong(input, res);
+            default -> throw new UnsupportedOperationException("Unsupported atanh dtype: " + input.getDType());
+        };
+    }
 }

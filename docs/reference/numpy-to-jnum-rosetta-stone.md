@@ -80,6 +80,9 @@ This reference provides a side-by-side comparison of common numerical operations
 | **Hyperbolic Sine** | `np.sinh(a)` | `a.sinh()` or `JNum.sinh(a)` | `a.sinh()` or `JNum.sinh(a)` |
 | **Hyperbolic Cosine** | `np.cosh(a)` | `a.cosh()` or `JNum.cosh(a)` | `a.cosh()` or `JNum.cosh(a)` |
 | **Hyperbolic Tanh** | `np.tanh(a)` | `a.tanh()` or `JNum.tanh(a)` | `a.tanh()` or `JNum.tanh(a)` |
+| **Inverse hyperbolic sine** | `np.arcsinh(a)` | `a.asinh()` or `JNum.asinh(a)` | `a.asinh()` |
+| **Inverse hyperbolic cosine** | `np.arccosh(a)` | `a.acosh()` or `JNum.acosh(a)` | `a.acosh()` |
+| **Inverse hyperbolic tangent** | `np.arctanh(a)` | `a.atanh()` or `JNum.atanh(a)` | `a.atanh()` |
 | **Sigmoid Activation**| `1 / (1 + np.exp(-a))` | `a.sigmoid()` or `JNum.sigmoid(a)` | `a.sigmoid()` or `JNum.sigmoid(a)` |
 
 ---
