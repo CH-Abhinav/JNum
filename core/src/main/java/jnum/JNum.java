@@ -1128,4 +1128,121 @@ public class JNum {
     public static NDArray atan(NDArray a, Arena arena) {
         return TrigOps.atan(a, arena);
     }
+
+    /**
+     * Computes the element-wise inverse hyperbolic sine.
+     * Signed zeros and infinities retain their sign.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for reverse traversal
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray asinh(NDArray a) {
+        return TrigOps.asinh(a);
+    }
+
+    /**
+     * Computes {@link #asinh(NDArray)} into an existing tensor.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param res writable output with the input shape and promoted dtype
+     * @return the supplied output, written in logical element order
+     * @throws IllegalArgumentException for reverse traversal or an incompatible or broadcast output
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray asinh(NDArray a, NDArray res) {
+        return TrigOps.asinh(a, res);
+    }
+
+    /**
+     * Computes {@link #asinh(NDArray)} in the supplied arena.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param arena arena for the result
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for reverse traversal
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray asinh(NDArray a, Arena arena) {
+        return TrigOps.asinh(a, arena);
+    }
+
+    /**
+     * Computes the element-wise inverse hyperbolic cosine.
+     * Values below 1 produce NaN. The result at 1 is positive zero.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for reverse traversal
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray acosh(NDArray a) {
+        return TrigOps.acosh(a);
+    }
+
+    /**
+     * Computes {@link #acosh(NDArray)} into an existing tensor.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param res writable output with the input shape and promoted dtype
+     * @return the supplied output, written in logical element order
+     * @throws IllegalArgumentException for reverse traversal or an incompatible or broadcast output
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray acosh(NDArray a, NDArray res) {
+        return TrigOps.acosh(a, res);
+    }
+
+    /**
+     * Computes {@link #acosh(NDArray)} in the supplied arena.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param arena arena for the result
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for reverse traversal
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray acosh(NDArray a, Arena arena) {
+        return TrigOps.acosh(a, arena);
+    }
+
+    /**
+     * Computes the element-wise inverse hyperbolic tangent.
+     * Values outside [-1, 1] produce NaN. At ±1 the result is ±infinity.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for reverse traversal
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray atanh(NDArray a) {
+        return TrigOps.atanh(a);
+    }
+
+    /**
+     * Computes {@link #atanh(NDArray)} into an existing tensor.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param res writable output with the input shape and promoted dtype
+     * @return the supplied output, written in logical element order
+     * @throws IllegalArgumentException for reverse traversal or an incompatible or broadcast output
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray atanh(NDArray a, NDArray res) {
+        return TrigOps.atanh(a, res);
+    }
+
+    /**
+     * Computes {@link #atanh(NDArray)} in the supplied arena.
+     *
+     * @param a numeric tensor (i32 promotes to f32 and i64 to f64)
+     * @param arena arena for the result
+     * @return a new floating-point tensor with the input shape
+     * @throws IllegalArgumentException for reverse traversal
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray atanh(NDArray a, Arena arena) {
+        return TrigOps.atanh(a, arena);
+    }
 }

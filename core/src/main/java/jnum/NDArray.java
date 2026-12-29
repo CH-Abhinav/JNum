@@ -1715,6 +1715,42 @@ public class NDArray {
     /** @see JNum#atan(NDArray, Arena) */
     public NDArray atan(Arena arena) { return TrigOps.atan(this, arena); }
 
+    /**
+     * Computes the element-wise inverse hyperbolic sine.
+     * @see JNum#asinh(NDArray)
+     */
+    public NDArray asinh() { return TrigOps.asinh(this); }
+
+    /** @see JNum#asinh(NDArray, NDArray) */
+    public NDArray asinh(NDArray res) { return TrigOps.asinh(this, res); }
+
+    /** @see JNum#asinh(NDArray, Arena) */
+    public NDArray asinh(Arena arena) { return TrigOps.asinh(this, arena); }
+
+    /**
+     * Computes the element-wise inverse hyperbolic cosine.
+     * @see JNum#acosh(NDArray)
+     */
+    public NDArray acosh() { return TrigOps.acosh(this); }
+
+    /** @see JNum#acosh(NDArray, NDArray) */
+    public NDArray acosh(NDArray res) { return TrigOps.acosh(this, res); }
+
+    /** @see JNum#acosh(NDArray, Arena) */
+    public NDArray acosh(Arena arena) { return TrigOps.acosh(this, arena); }
+
+    /**
+     * Computes the element-wise inverse hyperbolic tangent.
+     * @see JNum#atanh(NDArray)
+     */
+    public NDArray atanh() { return TrigOps.atanh(this); }
+
+    /** @see JNum#atanh(NDArray, NDArray) */
+    public NDArray atanh(NDArray res) { return TrigOps.atanh(this, res); }
+
+    /** @see JNum#atanh(NDArray, Arena) */
+    public NDArray atanh(Arena arena) { return TrigOps.atanh(this, arena); }
+
     // --- LINEAR ALGEBRA ---
 
     /**
