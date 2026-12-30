@@ -15,6 +15,7 @@
  */
 package jnum.internal.kernel.trig;
 
+import java.util.function.DoubleBinaryOperator;
 import java.util.function.DoubleUnaryOperator;
 import jnum.NDArray;
 import jnum.internal.layout.NDIter;
@@ -35,6 +36,21 @@ public final class TrigKernel {
             double value = read(a, input.offset);
             write(out, output.offset, op.applyAsDouble(value));
             input.next();
+            output.next();
+        }
+        return out;
+    }
+
+    /** Broadcast axes have zero stride. Each input and the output advance independently. */
+    public static NDArray strided(NDArray a, NDArray b, NDArray out, DoubleBinaryOperator op) {
+        NDIter left = new NDIter(a.internalShapeUnsafe(), a.internalStridesUnsafe());
+        NDIter right = new NDIter(b.internalShapeUnsafe(), b.internalStridesUnsafe());
+        NDIter output = new NDIter(out.internalShapeUnsafe(), out.internalStridesUnsafe());
+        for (long i = 0; i < out.getSize(); i++) {
+            double value = op.applyAsDouble(read(a, left.offset), read(b, right.offset));
+            write(out, output.offset, value);
+            left.next();
+            right.next();
             output.next();
         }
         return out;

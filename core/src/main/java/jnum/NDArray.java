@@ -1751,6 +1751,30 @@ public class NDArray {
     /** @see JNum#atanh(NDArray, Arena) */
     public NDArray atanh(Arena arena) { return TrigOps.atanh(this, arena); }
 
+    /**
+     * Computes the polar angle in radians with this tensor as y and the argument as x.
+     * @see JNum#atan2(NDArray, NDArray)
+     */
+    public NDArray atan2(NDArray x) { return TrigOps.atan2(this, x); }
+
+    /** @see JNum#atan2(NDArray, NDArray, NDArray) */
+    public NDArray atan2(NDArray x, NDArray res) { return TrigOps.atan2(this, x, res); }
+
+    /** @see JNum#atan2(NDArray, NDArray, Arena) */
+    public NDArray atan2(NDArray x, Arena arena) { return TrigOps.atan2(this, x, arena); }
+
+    /**
+     * Computes the element-wise hypotenuse with the other tensor, using broadcasting.
+     * @see JNum#hypot(NDArray, NDArray)
+     */
+    public NDArray hypot(NDArray b) { return TrigOps.hypot(this, b); }
+
+    /** @see JNum#hypot(NDArray, NDArray, NDArray) */
+    public NDArray hypot(NDArray b, NDArray res) { return TrigOps.hypot(this, b, res); }
+
+    /** @see JNum#hypot(NDArray, NDArray, Arena) */
+    public NDArray hypot(NDArray b, Arena arena) { return TrigOps.hypot(this, b, arena); }
+
     // --- LINEAR ALGEBRA ---
 
     /**
