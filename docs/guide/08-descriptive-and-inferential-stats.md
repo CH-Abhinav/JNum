@@ -4,6 +4,29 @@ Extracting statistical insights from raw numerical data requires fast, accurate 
 
 JNum houses all statistical algorithms in the dedicated [`jnum.stat.Stats`](../../core/src/main/java/jnum/stat/Stats.java) facade.
 
+Element reductions live on `NDArray`. `prod()` returns a scalar array with the
+input dtype. `argmax()` and `argmin()` return scalar `i64` arrays containing
+the first matching logical row-major index. Along an axis, these operations
+accept negative axis numbers and optional `keepDims`:
+
+```java
+NDArray matrix = JNum.from(new float[]{1, 5, 2, 5, 3, 4}, 2, 3);
+
+NDArray rowProducts = matrix.prod(-1);        // [10, 60]
+NDArray rowProductsKept = matrix.prod(-1, true); // Shape [2, 1]
+NDArray rowMaxIndices = matrix.argmax(-1);    // [1, 0]
+NDArray firstMaximum = matrix.argmax();       // 1, first of two tied maxima
+NDArray firstMinimum = matrix.argmin();       // 0, flattened logical index
+```
+
+Arg reductions return the first index when values tie. For floating-point
+inputs, the first NaN in a reduction slice takes precedence over numeric
+values. Arg reductions on an empty input or empty reduction axis throw an
+`IllegalArgumentException`; the product of an empty input is one.
+These reductions reject negative-stride views. Products require a numeric
+dtype, and floating-point results may differ slightly from a strictly
+sequential product because contiguous inputs use vectorized reduction.
+
 ---
 
 ## 1. The `Stats` Facade Architecture

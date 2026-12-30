@@ -15,6 +15,8 @@
  */
 package jnum.internal.ops;
 
+import java.lang.foreign.ValueLayout;
+
 import jnum.DType;
 import jnum.JNum;
 import jnum.NDArray;
@@ -124,6 +126,96 @@ public final class ReduceOps {
             case i64 -> Min.minLongAxis(a, axis, resArray);
             default -> throw new UnsupportedOperationException("This dtype " + a.getDType() + " doesn't support this method");
         };
+    }
+
+    public static NDArray prod(NDArray a) {
+        validateReductionLayout(a);
+        requireProductDType(a);
+        NDArray result = JNum.zeros(a.getDType());
+        switch (a.getDType()) {
+            case f32 -> result.getData().setAtIndex(ValueLayout.JAVA_FLOAT, 0, Prod.prodFloat(a));
+            case f64 -> result.getData().setAtIndex(ValueLayout.JAVA_DOUBLE, 0, Prod.prodDouble(a));
+            case i32 -> result.getData().setAtIndex(ValueLayout.JAVA_INT, 0, Prod.prodInt(a));
+            case i64 -> result.getData().setAtIndex(ValueLayout.JAVA_LONG, 0, Prod.prodLong(a));
+            default -> throw new UnsupportedOperationException("This dtype " + a.getDType() + " doesn't support this method");
+        }
+        return result;
+    }
+
+    public static NDArray prod(NDArray a, int axis) {
+        validateReductionLayout(a);
+        requireProductDType(a);
+        int normalizedAxis = normalizeAxis(a, axis);
+        long[] reducedShape = ShapeUtil.calculateReductionShape(a.internalShapeUnsafe(), normalizedAxis);
+        NDArray result = JNum.zeros(a.getDType(), reducedShape);
+        return switch (a.getDType()) {
+            case f32 -> Prod.prodFloatAxis(a, normalizedAxis, result);
+            case f64 -> Prod.prodDoubleAxis(a, normalizedAxis, result);
+            case i32 -> Prod.prodIntAxis(a, normalizedAxis, result);
+            case i64 -> Prod.prodLongAxis(a, normalizedAxis, result);
+            default -> throw new UnsupportedOperationException("This dtype " + a.getDType() + " doesn't support this method");
+        };
+    }
+
+    public static NDArray argmax(NDArray a) {
+        validateReductionLayout(a);
+        NDArray result = JNum.zeros(DType.i64);
+        result.getData().setAtIndex(ValueLayout.JAVA_LONG, 0, ArgMax.argmax(a));
+        return result;
+    }
+
+    public static NDArray argmax(NDArray a, int axis) {
+        validateReductionLayout(a);
+        int normalizedAxis = normalizeAxis(a, axis);
+        requireNonEmptyAxis(a, normalizedAxis, "argmax");
+        long[] reducedShape = ShapeUtil.calculateReductionShape(a.internalShapeUnsafe(), normalizedAxis);
+        return ArgMax.argmaxAxis(a, normalizedAxis, JNum.zeros(DType.i64, reducedShape));
+    }
+
+    public static NDArray argmin(NDArray a) {
+        validateReductionLayout(a);
+        NDArray result = JNum.zeros(DType.i64);
+        result.getData().setAtIndex(ValueLayout.JAVA_LONG, 0, ArgMin.argmin(a));
+        return result;
+    }
+
+    public static NDArray argmin(NDArray a, int axis) {
+        validateReductionLayout(a);
+        int normalizedAxis = normalizeAxis(a, axis);
+        requireNonEmptyAxis(a, normalizedAxis, "argmin");
+        long[] reducedShape = ShapeUtil.calculateReductionShape(a.internalShapeUnsafe(), normalizedAxis);
+        return ArgMin.argminAxis(a, normalizedAxis, JNum.zeros(DType.i64, reducedShape));
+    }
+
+    private static int normalizeAxis(NDArray a, int axis) {
+        int normalizedAxis = axis < 0 ? axis + a.dim() : axis;
+        if (normalizedAxis < 0 || normalizedAxis >= a.dim()) {
+            throw new IllegalArgumentException("Axis " + axis + " is out of bounds for shape " + a.shapeString());
+        }
+        return normalizedAxis;
+    }
+
+    private static void requireNonEmptyAxis(NDArray a, int axis, String operation) {
+        if (a.internalShapeUnsafe()[axis] == 0) {
+            throw new IllegalArgumentException(operation + " cannot reduce an empty axis");
+        }
+    }
+
+    private static void requireProductDType(NDArray a) {
+        if (a.getDType() == DType.bool) {
+            throw new UnsupportedOperationException("Product reduction does not support dtype bool");
+        }
+    }
+
+    private static void validateReductionLayout(NDArray a) {
+        if (a.getSize() == 0) return;
+        long[] shape = a.internalShapeUnsafe();
+        long[] strides = a.internalStridesUnsafe();
+        for (int axis = 0; axis < shape.length; axis++) {
+            if (shape[axis] > 1 && strides[axis] < 0) {
+                throw new IllegalArgumentException("Negative strides are not supported.");
+            }
+        }
     }
 
     public static double dot(NDArray a, NDArray b) {
