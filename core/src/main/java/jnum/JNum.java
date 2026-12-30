@@ -1245,4 +1245,96 @@ public class JNum {
     public static NDArray atanh(NDArray a, Arena arena) {
         return TrigOps.atanh(a, arena);
     }
+
+    /**
+     * Computes the polar angle in radians for each broadcast pair (y, x).
+     * The signs of both coordinates determine the quadrant.
+     *
+     * @param y vertical coordinates
+     * @param x horizontal coordinates
+     * @return a new tensor with the broadcast shape, f64 if either input is f64 or i64, otherwise f32
+     * @throws IllegalArgumentException for incompatible shapes, a result too large to address,
+     *         or reverse traversal of a non-empty result
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray atan2(NDArray y, NDArray x) {
+        return TrigOps.atan2(y, x);
+    }
+
+    /**
+     * Computes {@link #atan2(NDArray, NDArray)} into an existing tensor.
+     *
+     * @param y vertical coordinates
+     * @param x horizontal coordinates
+     * @param res writable output with the broadcast shape and result dtype, with distinct
+     *            storage for each element
+     * @return the supplied output, written in logical element order
+     * @throws IllegalArgumentException for incompatible shapes, a result too large to address,
+     *         reverse traversal of a non-empty result, or a read-only, mismatched or broadcast output
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray atan2(NDArray y, NDArray x, NDArray res) {
+        return TrigOps.atan2(y, x, res);
+    }
+
+    /**
+     * Computes {@link #atan2(NDArray, NDArray)} in the supplied arena.
+     *
+     * @param y vertical coordinates
+     * @param x horizontal coordinates
+     * @param arena arena for the result
+     * @return a new floating-point tensor with the broadcast shape
+     * @throws IllegalArgumentException for incompatible shapes, a result too large to address,
+     *         or reverse traversal of a non-empty result
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray atan2(NDArray y, NDArray x, Arena arena) {
+        return TrigOps.atan2(y, x, arena);
+    }
+
+    /**
+     * Computes the Euclidean length of each broadcast pair (a, b)
+     * without intermediate overflow or underflow from squaring.
+     *
+     * @param a first leg lengths
+     * @param b second leg lengths
+     * @return a new tensor with the broadcast shape, f64 if either input is f64 or i64, otherwise f32
+     * @throws IllegalArgumentException for incompatible shapes, a result too large to address,
+     *         or reverse traversal of a non-empty result
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray hypot(NDArray a, NDArray b) {
+        return TrigOps.hypot(a, b);
+    }
+
+    /**
+     * Computes {@link #hypot(NDArray, NDArray)} into an existing tensor.
+     *
+     * @param a first leg lengths
+     * @param b second leg lengths
+     * @param res writable output with the broadcast shape and result dtype, with distinct
+     *            storage for each element
+     * @return the supplied output, written in logical element order
+     * @throws IllegalArgumentException for incompatible shapes, a result too large to address,
+     *         reverse traversal of a non-empty result, or a read-only, mismatched or broadcast output
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray hypot(NDArray a, NDArray b, NDArray res) {
+        return TrigOps.hypot(a, b, res);
+    }
+
+    /**
+     * Computes {@link #hypot(NDArray, NDArray)} in the supplied arena.
+     *
+     * @param a first leg lengths
+     * @param b second leg lengths
+     * @param arena arena for the result
+     * @return a new floating-point tensor with the broadcast shape
+     * @throws IllegalArgumentException for incompatible shapes, a result too large to address,
+     *         or reverse traversal of a non-empty result
+     * @throws UnsupportedOperationException for boolean input
+     */
+    public static NDArray hypot(NDArray a, NDArray b, Arena arena) {
+        return TrigOps.hypot(a, b, arena);
+    }
 }

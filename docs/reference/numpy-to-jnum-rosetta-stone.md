@@ -77,6 +77,8 @@ This reference provides a side-by-side comparison of common numerical operations
 | **Arc sine** | `np.arcsin(a)` | `a.asin()` or `JNum.asin(a)` | `a.asin()` |
 | **Arc cosine** | `np.arccos(a)` | `a.acos()` or `JNum.acos(a)` | `a.acos()` |
 | **Arc tangent** | `np.arctan(a)` | `a.atan()` or `JNum.atan(a)` | `a.atan()` |
+| **Polar angle** | `np.arctan2(y, x)` | `y.atan2(x)` or `JNum.atan2(y, x)` | `y.atan2(x)` |
+| **Hypotenuse** | `np.hypot(a, b)` | `a.hypot(b)` or `JNum.hypot(a, b)` | `a.hypot(b)` |
 | **Hyperbolic Sine** | `np.sinh(a)` | `a.sinh()` or `JNum.sinh(a)` | `a.sinh()` or `JNum.sinh(a)` |
 | **Hyperbolic Cosine** | `np.cosh(a)` | `a.cosh()` or `JNum.cosh(a)` | `a.cosh()` or `JNum.cosh(a)` |
 | **Hyperbolic Tanh** | `np.tanh(a)` | `a.tanh()` or `JNum.tanh(a)` | `a.tanh()` or `JNum.tanh(a)` |

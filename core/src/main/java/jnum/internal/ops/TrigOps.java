@@ -20,12 +20,14 @@ import jnum.DType;
 import jnum.JNum;
 import jnum.NDArray;
 import jnum.internal.kernel.trig.*;
+import jnum.internal.layout.ShapeUtil;
+import jnum.internal.layout.TypeUtil;
 import jnum.internal.layout.ValidUtil;
 
 /**
  * High-level orchestration facade for trigonometric and hyperbolic functions.
  *
- * <p>Inverse functions handle strided views in logical order and copy overlapping inputs
+ * <p>Inverse and two-argument functions handle strided views in logical order and copy overlapping inputs
  * before writing the result.</p>
  */
 public final class TrigOps {
@@ -343,6 +345,128 @@ public final class TrigOps {
             case i32 -> Atanh.atanhInt(input, res);
             case i64 -> Atanh.atanhLong(input, res);
             default -> throw new UnsupportedOperationException("Unsupported atanh dtype: " + input.getDType());
+        };
+    }
+
+    // Two-argument functions follow Add's promotion and broadcasting rules,
+    // with a floating-point result even for two integer operands.
+    private static DType binaryType(NDArray a, NDArray b) {
+        if (a.getDType() == DType.bool || b.getDType() == DType.bool) {
+            throw new UnsupportedOperationException("Trigonometric operations require numeric inputs.");
+        }
+        return TypeUtil.promoteTypes(a.getDType(), b.getDType());
+    }
+
+    private static long[] checkedBroadcastShape(NDArray a, NDArray b, DType resultType) {
+        long[] shape = ShapeUtil.calculateBroadcastShape(a.internalShapeUnsafe(), b.internalShapeUnsafe());
+        // A zero axis makes the result empty even if earlier axes would overflow.
+        for (long dim : shape) {
+            if (dim == 0) return shape;
+        }
+
+        // Two small broadcast views can have a result too large to address.
+        // Include the element width so the allocation size cannot wrap either.
+        long bytes = resultType.layout.byteSize();
+        try {
+            for (long dim : shape) {
+                bytes = Math.multiplyExact(bytes, dim);
+            }
+        } catch (ArithmeticException ex) {
+            throw new IllegalArgumentException("Broadcast result is too large.", ex);
+        }
+        validateLayout(a, false);
+        validateLayout(b, false);
+        return shape;
+    }
+
+    private static void validateBinaryResult(NDArray a, NDArray b, DType resultType, NDArray res) {
+        long[] shape = checkedBroadcastShape(a, b, resultType);
+        ValidUtil.validateResultArray(res, resultType, shape);
+        if (res.getData().isReadOnly()) {
+            throw new IllegalArgumentException("Result array must be writable.");
+        }
+        validateLayout(res, true);
+    }
+
+    private static NDArray binaryOperand(NDArray input, DType type, NDArray out) {
+        // Convert or snapshot before broadcasting so a repeated row is copied only once.
+        if (input.getDType() != type) {
+            // copy() traverses a view with one iterator instead of allocating coordinates per element.
+            NDArray dense = input.isContiguous() ? input : input.copy();
+            input = dense.cast(type);
+        } else if (input.getData().asOverlappingSlice(out.getData()).isPresent()) {
+            input = input.copy();
+        }
+        return input.broadcastTo(out.internalShapeUnsafe());
+    }
+
+    /** Computes the element-wise polar angle in radians, with y first. */
+    public static NDArray atan2(NDArray y, NDArray x) {
+        return atan2(y, x, Arena.ofAuto());
+    }
+
+    public static NDArray atan2(NDArray y, NDArray x, Arena arena) {
+        DType type = binaryType(y, x);
+        DType resultType = floatingResultType(type);
+        long[] shape = checkedBroadcastShape(y, x, resultType);
+        return atan2(y, x, JNum.zeros(arena, resultType, shape), type);
+    }
+
+    public static NDArray atan2(NDArray y, NDArray x, NDArray res) {
+        DType type = binaryType(y, x);
+        validateBinaryResult(y, x, floatingResultType(type), res);
+        return atan2(y, x, res, type);
+    }
+
+    private static NDArray atan2(NDArray y, NDArray x, NDArray res, DType type) {
+        if (res.getSize() == 0) return res;
+
+        NDArray left = binaryOperand(y, type, res);
+        NDArray right = binaryOperand(x, type, res);
+        if (!left.isContiguous() || !right.isContiguous() || !res.isContiguous()) {
+            return TrigKernel.strided(left, right, res, Math::atan2);
+        }
+        return switch (type) {
+            case f32 -> Atan2.atan2Float(left, right, res);
+            case f64 -> Atan2.atan2Double(left, right, res);
+            case i32 -> Atan2.atan2Int(left, right, res);
+            case i64 -> Atan2.atan2Long(left, right, res);
+            default -> throw new UnsupportedOperationException("Unsupported atan2 dtype: " + type);
+        };
+    }
+
+    /** Computes the element-wise Euclidean length of the two coordinates. */
+    public static NDArray hypot(NDArray a, NDArray b) {
+        return hypot(a, b, Arena.ofAuto());
+    }
+
+    public static NDArray hypot(NDArray a, NDArray b, Arena arena) {
+        DType type = binaryType(a, b);
+        DType resultType = floatingResultType(type);
+        long[] shape = checkedBroadcastShape(a, b, resultType);
+        return hypot(a, b, JNum.zeros(arena, resultType, shape), type);
+    }
+
+    public static NDArray hypot(NDArray a, NDArray b, NDArray res) {
+        DType type = binaryType(a, b);
+        validateBinaryResult(a, b, floatingResultType(type), res);
+        return hypot(a, b, res, type);
+    }
+
+    private static NDArray hypot(NDArray a, NDArray b, NDArray res, DType type) {
+        if (res.getSize() == 0) return res;
+
+        NDArray left = binaryOperand(a, type, res);
+        NDArray right = binaryOperand(b, type, res);
+        if (!left.isContiguous() || !right.isContiguous() || !res.isContiguous()) {
+            return TrigKernel.strided(left, right, res, Math::hypot);
+        }
+        return switch (type) {
+            case f32 -> Hypot.hypotFloat(left, right, res);
+            case f64 -> Hypot.hypotDouble(left, right, res);
+            case i32 -> Hypot.hypotInt(left, right, res);
+            case i64 -> Hypot.hypotLong(left, right, res);
+            default -> throw new UnsupportedOperationException("Unsupported hypot dtype: " + type);
         };
     }
 }

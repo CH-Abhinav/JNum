@@ -102,6 +102,33 @@ Negative strides and repeated broadcast destinations are rejected before
 writing. Inputs that overlap the output are copied. Contiguous integer
 inputs are converted in vector lanes without allocating a full floating-point copy.
 
+### Polar coordinates and broadcasting
+
+Use `y.atan2(x)` or `JNum.atan2(y, x)` for the angle in radians. The **y coordinate
+comes first**. Both signs determine the quadrant. Use `x.hypot(y)` or
+`JNum.hypot(x, y)` for the distance from the origin.
+
+```java
+NDArray y = JNum.from(new double[]{3, -1}, 2, 1);
+NDArray x = JNum.from(new double[]{4, -4, 0}, 1, 3);
+NDArray angles = y.atan2(x);          // Shape (2, 3)
+NDArray radii = JNum.hypot(x, y);     // First row: [5, 5, 3]
+```
+
+Both operations broadcast the column and row to a 2 × 3 grid. The result is
+`f64` if either input is `f64` or `i64`, otherwise `f32`. Boolean inputs are unsupported.
+Pass an `Arena` as the last argument to control the result lifetime, or supply
+a writable output with the exact broadcast shape and result type. A read-only
+output or a result whose byte count would overflow a `long` causes an
+`IllegalArgumentException`. A zero-length axis gives an empty result even if
+the other dimensions are large. No input is traversed in that case.
+
+Transposes and positive strides are supported. Inputs that overlap the output
+are copied before writing. Non-empty results reject reverse traversal and
+broadcast outputs with a repeated storage location. If you construct a view
+with `NDArray.ofRaw`, ensure each output element has distinct storage. The
+stride checks do not detect all overlaps in custom layouts.
+
 ---
 
 ## 3. Hyperbolic Trigonometry
