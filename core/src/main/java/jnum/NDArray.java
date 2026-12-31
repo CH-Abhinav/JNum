@@ -36,6 +36,7 @@ import jnum.internal.ops.GetOps;
 import jnum.internal.ops.LinalgOps;
 import jnum.internal.ops.ReduceOps;
 import jnum.internal.ops.SetOps;
+import jnum.internal.ops.SortOps;
 import jnum.internal.ops.TrigOps;
 import jnum.internal.ops.UnaryOps;
 
@@ -1441,6 +1442,26 @@ public class NDArray {
      * @return a newly allocated {@link NDArray} containing the element-wise minimums
      */
     public NDArray minimum(double b) { return CompareOps.minimum(this, b); }
+
+    /** Returns a sorted copy along the last axis. */
+    public NDArray sort() { return sort(-1); }
+
+    /**
+     * Returns a stable ascending copy along the given axis. Negative axes count
+     * from the end. Floating-point values follow Java's total order, with NaNs last.
+     * @throws IllegalArgumentException for an invalid axis or a negative stride
+     */
+    public NDArray sort(int axis) { return SortOps.sort(this, axis, false); }
+
+    /** Returns the indices that stably sort the last axis. */
+    public NDArray argsort() { return argsort(-1); }
+
+    /**
+     * Returns the zero-based indices within each slice in {@link #sort(int)} order.
+     * The result has the input shape and dtype {@link DType#i64}.
+     * @throws IllegalArgumentException for an invalid axis or a negative stride
+     */
+    public NDArray argsort(int axis) { return SortOps.sort(this, axis, true); }
 
     // --- REDUCTIONS ---
 

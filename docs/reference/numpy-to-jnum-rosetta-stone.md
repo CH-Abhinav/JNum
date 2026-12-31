@@ -134,6 +134,8 @@ This reference provides a side-by-side comparison of common numerical operations
 | **Mean** | `np.mean(a)` | `Stats.mean(a)` | `Stats.mean(a)` |
 | **Mean along Axis** | `np.mean(a, axis=0)` | `Stats.mean(a, 0)` | `Stats.mean(a, 0)` |
 | **Weighted Average** | `np.average(a, weights=w)`| `Stats.average(a, w)` | `Stats.average(a, w)` |
+| **Stable sort** | `np.sort(a, axis=0, kind="stable")` | `a.sort(0)` | `a sort 0` |
+| **Sorted indices** | `np.argsort(a, axis=-1, kind="stable")` | `a.argsort()` | `a.argsort()` |
 | **Median** | `np.median(a)` | `Stats.median(a)` | `Stats.median(a)` |
 | **Variance (Sample)**| `np.var(a, ddof=1)` | `Stats.sampleVar(a)` | `Stats.sampleVar(a)` |
 | **Standard Deviation**| `np.std(a, ddof=1)` | `Stats.sampleStd(a)` | `Stats.sampleStd(a)` |

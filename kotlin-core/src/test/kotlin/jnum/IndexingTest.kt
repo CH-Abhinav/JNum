@@ -23,6 +23,16 @@ import org.junit.jupiter.api.Test
 class IndexingTest {
 
     @Test
+    fun sortAlongAxis() {
+        val a = JNum.from(intArrayOf(3, 2, 1, 4), 2, 2)
+        val rows = a sort -1
+        val columns = a argsort 0
+        assertEquals(2.0, rows[0, 0])
+        assertEquals(1.0, columns[0, 0])
+        assertEquals(0.0, columns[0, 1])
+    }
+
+    @Test
     fun testAllAndUnderscoreTokens() {
         assertEquals(all.start(), Slice.all().start())
         assertEquals(all.stop(), Slice.all().stop())

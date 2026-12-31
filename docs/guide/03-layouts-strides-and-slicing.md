@@ -257,4 +257,17 @@ void main() {
 }
 ```
 
+## 9. Sorting values and indices
+
+`sort()` returns an ascending copy of each row. `argsort()` returns the original, zero-based positions within that row as an `i64` tensor of the same shape. Both default to the last axis. Pass `0` to sort down the columns of a matrix.
+
+```java
+NDArray a = JNum.from(new int[]{3, 1, 2, 0, 4, 2}, 2, 3);
+NDArray rows = a.sort();            // [[1, 2, 3], [0, 2, 4]]
+NDArray indices = a.argsort(-1);    // [[1, 2, 0], [0, 2, 1]]
+NDArray columns = JNum.sort(a, 0);  // [[0, 1, 2], [3, 4, 2]]
+```
+
+Equal keys keep their original order. Floating-point values use Java's comparison order, with negative zero before positive zero and NaNs last. Transposed, broadcast and positive-step views work directly. Negative strides are rejected. Sorting uses two temporary native index buffers proportional to the length of the selected axis.
+
 With memory layout and slicing understood, proceed to **[Chapter 4: SIMD Arithmetic & Broadcasting](04-simd-arithmetic-and-broadcasting.md)** to unleash hardware vector processing.

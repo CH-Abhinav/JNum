@@ -174,3 +174,8 @@ inline operator fun NDArray.get(s1: Slice, p2: IntProgression, s3: Slice): NDArr
 inline operator fun NDArray.get(p1: IntProgression, s2: Slice, s3: Slice): NDArray =
     this.slice(progressionToSlice(p1), s2, s3)
 
+/** Returns a stable ascending copy along [axis]. */
+inline infix fun NDArray.sort(axis: Int): NDArray = this.sort(axis)
+
+/** Returns the indices that sort each slice along [axis]. */
+inline infix fun NDArray.argsort(axis: Int): NDArray = this.argsort(axis)

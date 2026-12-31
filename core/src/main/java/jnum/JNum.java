@@ -585,6 +585,18 @@ public class JNum {
         return eye(arena, n, dtype);
     }
 
+    /** Returns a sorted copy along the last axis. */
+    public static NDArray sort(NDArray a) { return a.sort(); }
+
+    /** Returns a stable ascending copy along the given axis. See {@link NDArray#sort(int)}. */
+    public static NDArray sort(NDArray a, int axis) { return a.sort(axis); }
+
+    /** Returns the indices that stably sort the last axis. */
+    public static NDArray argsort(NDArray a) { return a.argsort(); }
+
+    /** Returns within-axis indices in ascending order. See {@link NDArray#argsort(int)}. */
+    public static NDArray argsort(NDArray a, int axis) { return a.argsort(axis); }
+
     // =========================================================================
     // UNARY AND TRANSCENDENTAL MATHEMATICAL OPERATIONS
     // =========================================================================
