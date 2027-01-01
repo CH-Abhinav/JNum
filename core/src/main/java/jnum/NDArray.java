@@ -1499,6 +1499,37 @@ public class NDArray {
     public long sumLong() { return ReduceOps.sumLong(this); }
 
     /**
+     * Computes the product of all elements in logical row-major order. Floating-point products may
+     * differ slightly from a strictly sequential product because contiguous inputs use vectorized
+     * reduction.
+     *
+     * @return a scalar {@link NDArray} with the same dtype as this tensor; the empty product is one
+     * @throws UnsupportedOperationException if this tensor has boolean dtype
+     * @throws IllegalArgumentException if this tensor has a negative stride
+     */
+    public NDArray prod() { return ReduceOps.prod(this); }
+
+    /**
+     * Returns the flattened logical index of the first maximum element.
+     * NaNs take precedence over numeric values, and the first NaN is returned.
+     *
+     * @return a scalar {@link NDArray} with dtype {@link DType#i64}
+     * @throws IllegalArgumentException if this tensor is empty
+     * @throws IllegalArgumentException if this tensor has a negative stride
+     */
+    public NDArray argmax() { return ReduceOps.argmax(this); }
+
+    /**
+     * Returns the flattened logical index of the first minimum element.
+     * NaNs take precedence over numeric values, and the first NaN is returned.
+     *
+     * @return a scalar {@link NDArray} with dtype {@link DType#i64}
+     * @throws IllegalArgumentException if this tensor is empty
+     * @throws IllegalArgumentException if this tensor has a negative stride
+     */
+    public NDArray argmin() { return ReduceOps.argmin(this); }
+
+    /**
      * Computes the 1D vector dot product (inner product) between this tensor and tensor {@code b}.
      *
      * @param b the second 1D vector operand
@@ -1533,6 +1564,38 @@ public class NDArray {
      * @throws IllegalArgumentException if {@code axis} is outside {@code [-dim(), dim() - 1]}
      */
     public NDArray min(int axis) { return ReduceOps.min(this, axis); }
+
+    /**
+     * Computes the product along the specified axis, collapsing that dimension.
+     * Supports negative axis indexing, where {@code -1} is the last axis.
+     *
+     * @param axis dimension along which to multiply
+     * @return a newly allocated {@link NDArray} with the same dtype and rank reduced by 1
+     * @throws IllegalArgumentException if {@code axis} is outside {@code [-dim(), dim() - 1]}
+     * @throws IllegalArgumentException if this tensor has a negative stride
+     * @throws UnsupportedOperationException if this tensor has boolean dtype
+     */
+    public NDArray prod(int axis) { return ReduceOps.prod(this, axis); }
+
+    /**
+     * Returns the index of the first maximum value along the specified axis.
+     * NaNs take precedence over numeric values, and the first NaN is returned.
+     *
+     * @param axis dimension along which to find maxima; supports negative indexing
+     * @return indices with dtype {@link DType#i64} and rank reduced by 1
+     * @throws IllegalArgumentException if {@code axis} is invalid, its reduction dimension is empty, or this tensor has a negative stride
+     */
+    public NDArray argmax(int axis) { return ReduceOps.argmax(this, axis); }
+
+    /**
+     * Returns the index of the first minimum value along the specified axis.
+     * NaNs take precedence over numeric values, and the first NaN is returned.
+     *
+     * @param axis dimension along which to find minima; supports negative indexing
+     * @return indices with dtype {@link DType#i64} and rank reduced by 1
+     * @throws IllegalArgumentException if {@code axis} is invalid, its reduction dimension is empty, or this tensor has a negative stride
+     */
+    public NDArray argmin(int axis) { return ReduceOps.argmin(this, axis); }
 
     /**
      * Computes the sum of elements along the specified {@code axis}, optionally retaining the reduced
@@ -1586,6 +1649,60 @@ public class NDArray {
             return res.unsqueeze(targetAxis);
         }
         return res;
+    }
+
+    /**
+     * Computes a product reduction, optionally retaining the reduced axis as size 1.
+     *
+     * @param axis dimension along which to multiply; supports negative indexing
+     * @param keepDims whether to retain the reduced dimension with size 1
+     * @return the reduced array with the input dtype
+     * @throws IllegalArgumentException if {@code axis} is invalid or this tensor has a negative stride
+     * @throws UnsupportedOperationException if this tensor has boolean dtype
+     */
+    public NDArray prod(int axis, boolean keepDims) {
+        NDArray result = this.prod(axis);
+        if (keepDims) {
+            int targetAxis = axis < 0 ? axis + this.dim() : axis;
+            return result.unsqueeze(targetAxis);
+        }
+        return result;
+    }
+
+    /**
+     * Returns first maximum indices, optionally retaining the reduced axis as size 1.
+     * NaNs take precedence over numeric values, and the first NaN is returned.
+     *
+     * @param axis dimension along which to find maxima; supports negative indexing
+     * @param keepDims whether to retain the reduced dimension with size 1
+     * @return indices with dtype {@link DType#i64}
+     * @throws IllegalArgumentException if {@code axis} is invalid, its reduction dimension is empty, or this tensor has a negative stride
+     */
+    public NDArray argmax(int axis, boolean keepDims) {
+        NDArray result = this.argmax(axis);
+        if (keepDims) {
+            int targetAxis = axis < 0 ? axis + this.dim() : axis;
+            return result.unsqueeze(targetAxis);
+        }
+        return result;
+    }
+
+    /**
+     * Returns first minimum indices, optionally retaining the reduced axis as size 1.
+     * NaNs take precedence over numeric values, and the first NaN is returned.
+     *
+     * @param axis dimension along which to find minima; supports negative indexing
+     * @param keepDims whether to retain the reduced dimension with size 1
+     * @return indices with dtype {@link DType#i64}
+     * @throws IllegalArgumentException if {@code axis} is invalid, its reduction dimension is empty, or this tensor has a negative stride
+     */
+    public NDArray argmin(int axis, boolean keepDims) {
+        NDArray result = this.argmin(axis);
+        if (keepDims) {
+            int targetAxis = axis < 0 ? axis + this.dim() : axis;
+            return result.unsqueeze(targetAxis);
+        }
+        return result;
     }
 
     // --- UNARY MATH ---

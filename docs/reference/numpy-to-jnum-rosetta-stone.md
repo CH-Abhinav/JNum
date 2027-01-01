@@ -144,6 +144,10 @@ This reference provides a side-by-side comparison of common numerical operations
 | **Covariance Matrix**| `np.cov(m)` | `Stats.cov(m, false, 1)` | `Stats.cov(m, false, 1)` |
 | **Cumulative Sum** | `np.cumsum(a, axis=0)` | `Stats.cumsum(a, 0)` | `Stats.cumsum(a, 0)` |
 | **Discrete Diff** | `np.diff(a, n=1, axis=0)` | `Stats.diff(a, 1, 0)` | `Stats.diff(a, 1, 0)` |
+| **Product** | `np.prod(a, dtype=a.dtype)` | `a.prod()` | `a.prod()` |
+| **Product along Axis** | `np.prod(a, axis=-1, keepdims=True, dtype=a.dtype)` | `a.prod(-1, true)` | `a.prod(-1, true)` |
+| **Flattened First Argmax Index** | `np.argmax(a)` | `a.argmax()` | `a.argmax()` |
+| **Argmin along Axis** | `np.argmin(a, axis=0)` | `a.argmin(0)` | `a.argmin(0)` |
 
 ---
 
